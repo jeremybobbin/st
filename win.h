@@ -23,6 +23,13 @@ enum win_mode {
 	                  |MODE_MOUSEMANY,
 };
 
+/* Xresources preferences */
+enum resource_type {
+	STRING,
+	INTEGER,
+	FLOAT
+};
+
 void xbell(void);
 void xclipcopy(void);
 void xdrawcursor(int, int, Glyph, int, int, Glyph);
