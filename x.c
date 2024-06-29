@@ -1150,6 +1150,51 @@ xinit(int cols, int rows)
 	pid_t thispid = getpid();
 	XColor xmousefg, xmousebg;
 
+	// Xresources
+	XrmDatabase db;
+	ResourcePref *p;
+	XrmValue ret;
+	char *type;
+	char *resm;
+	char name[256];
+	char class[256];
+	int i;
+
+
+	if (!(xw.dpy = XOpenDisplay(NULL)))
+		die("can't open display\n");
+
+	XrmInitialize();
+	if ((resm = XResourceManagerString(xw.dpy))) {
+		db = XrmGetStringDatabase(resm);
+		for (p = resources; p < resources + LEN(resources); p++) {
+
+			for (i = 0; termname[i]; i++) {
+				if (termname[i] == '-') {
+					break;
+				}
+			}
+			snprintf(&name[0],  sizeof(name),  "%.*s.%s", i, opt_name  ? opt_name  : termname, p->name);
+			snprintf(&class[0], sizeof(class), "%.*s.%s", i, opt_class ? opt_class : termname, p->name);
+
+			XrmGetResource(db, name, class, &type, &ret);
+			if (ret.addr == NULL || strncmp("String", type, 64) || ret.size <= 1)
+				continue;
+
+			switch (p->type) {
+			case STRING:
+				*(char**)p->dst = ret.addr;
+				break;
+			case INTEGER:
+				*(int*)p->dst = strtoul(ret.addr, NULL, 10);
+				break;
+			case FLOAT:
+				*(float*)p->dst = strtof(ret.addr, NULL);
+				break;
+			}
+		}
+	}
+
 	xw.scr = XDefaultScreen(xw.dpy);
 	xw.vis = XDefaultVisual(xw.dpy, xw.scr);
 
@@ -2421,64 +2466,6 @@ run(void)
 	}
 }
 
-int
-resource_load(XrmDatabase db, char *res, int ctype, void *dst)
-{
-	int i;
-	char **sdst = dst;
-	int *idst = dst;
-	float *fdst = dst;
-
-	char name[256];
-	char class[256];
-	char *type;
-	XrmValue ret;
-
-	for (i = 0; termname[i]; i++) {
-		if (termname[i] == '-') {
-			break;
-		}
-	}
-	snprintf(&name[0],  sizeof(name),  "%.*s.%s", i, opt_name  ? opt_name  : termname, res);
-	snprintf(&class[0], sizeof(class), "%.*s.%s", i, opt_class ? opt_class : termname, res);
-
-	XrmGetResource(db, name, class, &type, &ret);
-	if (ret.addr == NULL || strncmp("String", type, 64))
-		return 1;
-
-	switch (ctype) {
-	case STRING:
-		*sdst = ret.addr;
-		break;
-	case INTEGER:
-		if (ret.size <= 1) return 1;
-		*idst = strtoul(ret.addr, NULL, 10);
-		break;
-	case FLOAT:
-		if (ret.size <= 1) return 1;
-		*fdst = strtof(ret.addr, NULL);
-		break;
-	}
-	return 0;
-}
-
-void
-config_init(void)
-{
-	char *resm;
-	XrmDatabase db;
-	ResourcePref *p;
-
-	XrmInitialize();
-	resm = XResourceManagerString(xw.dpy);
-	if (!resm)
-		return;
-
-	db = XrmGetStringDatabase(resm);
-	for (p = resources; p < resources + LEN(resources); p++)
-		resource_load(db, p->name, p->type, p->dst);
-}
-
 void
 usage(void)
 {
@@ -2552,11 +2539,6 @@ run:
 
 	setlocale(LC_CTYPE, "");
 	XSetLocaleModifiers("");
-
-	if(!(xw.dpy = XOpenDisplay(NULL)))
-		die("Can't open display\n");
-
-	config_init();
 	cols = MAX(cols, 1);
 	rows = MAX(rows, 1);
 	tnew(cols, rows);
