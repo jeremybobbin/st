@@ -1921,10 +1921,10 @@ void
 run(void)
 {
 	XEvent ev;
-	int w = win.w, h = win.h;
+	int w = win.w, h = win.h, n;
 	fd_set rfd, wfd;
-	int xfd = XConnectionNumber(xw.dpy), ttyfd, xev, drawing;
-	struct timespec seltv, *tv, now, lastblink, trigger;
+	int xfd = XConnectionNumber(xw.dpy), ttyfd;
+	struct timespec seltv, *tv, now, lastblink;
 	double timeout;
 
 	/* Waiting for window mapping */
@@ -1946,7 +1946,7 @@ run(void)
 	ttyfd = ttynew(opt_line, shell, opt_io, opt_cmd);
 	cresize(w, h);
 
-	for (timeout = -1, drawing = 0, lastblink = (struct timespec){0};;) {
+	for (timeout = -1, lastblink = (struct timespec){0};;) {
 		FD_ZERO(&rfd);
 		FD_ZERO(&wfd);
 		FD_SET(ttyfd, &rfd);
@@ -1954,75 +1954,49 @@ run(void)
 		if (tbuflen() > 0)
 			FD_SET(ttyfd, &wfd);
 
-		if (XPending(xw.dpy))
-			timeout = 0;  /* existing events might not set xfd */
-
 		seltv.tv_sec = timeout / 1E3;
 		seltv.tv_nsec = 1E6 * (timeout - 1E3 * seltv.tv_sec);
 		tv = timeout >= 0 ? &seltv : NULL;
 
-		if (pselect(MAX(xfd, ttyfd)+1, &rfd, &wfd, NULL, tv, NULL) < 0) {
+		if ((n = pselect(MAX(xfd, ttyfd)+1, &rfd, &wfd, NULL, tv, NULL)) < 0) {
 			if (errno == EINTR)
 				continue;
 			die("select failed: %s\n", strerror(errno));
 		}
 		clock_gettime(CLOCK_MONOTONIC, &now);
 
-		if (FD_ISSET(ttyfd, &rfd))
+		if (FD_ISSET(ttyfd, &rfd)) {
 			ttyread();
+		}
 
-		if (FD_ISSET(ttyfd, &wfd))
+		if (FD_ISSET(ttyfd, &wfd)) {
 			tbufwrite();
-
-		xev = 0;
-		while (XPending(xw.dpy)) {
-			xev = 1;
-			XNextEvent(xw.dpy, &ev);
-			if (XFilterEvent(&ev, None))
-				continue;
-			if (handler[ev.type])
-				(handler[ev.type])(&ev);
 		}
 
-		/*
-		 * To reduce flicker and tearing, when new content or event
-		 * triggers drawing, we first wait a bit to ensure we got
-		 * everything, and if nothing new arrives - we draw.
-		 * We start with trying to wait minlatency ms. If more content
-		 * arrives sooner, we retry with shorter and shorter periods,
-		 * and eventually draw even without idle after maxlatency ms.
-		 * Typically this results in low latency while interacting,
-		 * maximum latency intervals during `cat huge.txt`, and perfect
-		 * sync with periodic updates from animations/key-repeats/etc.
-		 */
-		if (FD_ISSET(ttyfd, &rfd) || xev) {
-			if (!drawing) {
-				trigger = now;
-				drawing = 1;
-			}
-			timeout = (maxlatency - TIMEDIFF(now, trigger)) \
-			          / maxlatency * minlatency;
-			if (timeout > 0)
-				continue;  /* we have time, try to find idle */
+		if (FD_ISSET(xfd, &rfd)) {
+			do {
+				XNextEvent(xw.dpy, &ev);
+				if (XFilterEvent(&ev, None))
+					continue;
+				if (handler[ev.type]) {
+					(handler[ev.type])(&ev);
+				}
+			} while (XEventsQueued(xw.dpy, QueuedAlready));
 		}
 
-		/* idle detected or maxlatency exhausted -> draw */
-		timeout = -1;
-		if (blinktimeout && tattrset(ATTR_BLINK)) {
-			timeout = blinktimeout - TIMEDIFF(now, lastblink);
-			if (timeout <= 0) {
-				if (-timeout > blinktimeout) /* start visible */
-					win.mode |= MODE_BLINK;
+		if (blinktimeout) {
+			if (n == 0 || (TIMEDIFF(now, lastblink)) > blinktimeout) {
 				win.mode ^= MODE_BLINK;
 				tsetdirtattr(ATTR_BLINK);
-				lastblink = now;
 				timeout = blinktimeout;
+				lastblink = now;
+			} else {
+				timeout = blinktimeout - (TIMEDIFF(now, lastblink));
 			}
 		}
 
 		draw();
 		XFlush(xw.dpy);
-		drawing = 0;
 	}
 }
 
