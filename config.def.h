@@ -126,11 +126,17 @@ unsigned int defaultcs = 256;
 static unsigned int defaultrcs = 257;
 
 /*
+ * https://invisible-island.net/xterm/ctlseqs/ctlseqs.html
  * Default shape of cursor
+ * 0: Default
+ * 1: Blinking Block
  * 2: Block ("█")
+ * 3: Blinking Underline
  * 4: Underline ("_")
+ * 5: Blinking Bar
  * 6: Bar ("|")
- * 7: Snowman ("☃")
+ * 7: Blinking Snowman
+ * 8: Snowman ("☃")
  */
 static unsigned int cursorshape = 2;
 
