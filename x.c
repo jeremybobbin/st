@@ -874,8 +874,8 @@ xclear(int x1, int y1, int x2, int y2)
 void
 xhints(void)
 {
-	XClassHint class = {opt_name ? opt_name : "st",
-	                    opt_class ? opt_class : "St"};
+	XClassHint class = {opt_name ? opt_name : termname,
+	                    opt_class ? opt_class : termname};
 	XWMHints wm = {.flags = InputHint, .input = 1};
 	XSizeHints *sizeh;
 
@@ -2422,35 +2422,40 @@ run(void)
 }
 
 int
-resource_load(XrmDatabase db, char *name, enum resource_type rtype, void *dst)
+resource_load(XrmDatabase db, char *res, int ctype, void *dst)
 {
+	int i;
 	char **sdst = dst;
 	int *idst = dst;
 	float *fdst = dst;
 
-	char fullname[256];
-	char fullclass[256];
+	char name[256];
+	char class[256];
 	char *type;
 	XrmValue ret;
 
-	snprintf(fullname, sizeof(fullname), "%s.%s",
-			opt_name ? opt_name : "st", name);
-	snprintf(fullclass, sizeof(fullclass), "%s.%s",
-			opt_class ? opt_class : "St", name);
-	fullname[sizeof(fullname) - 1] = fullclass[sizeof(fullclass) - 1] = '\0';
+	for (i = 0; termname[i]; i++) {
+		if (termname[i] == '-') {
+			break;
+		}
+	}
+	snprintf(&name[0],  sizeof(name),  "%.*s.%s", i, opt_name  ? opt_name  : termname, res);
+	snprintf(&class[0], sizeof(class), "%.*s.%s", i, opt_class ? opt_class : termname, res);
 
-	XrmGetResource(db, fullname, fullclass, &type, &ret);
+	XrmGetResource(db, name, class, &type, &ret);
 	if (ret.addr == NULL || strncmp("String", type, 64))
 		return 1;
 
-	switch (rtype) {
+	switch (ctype) {
 	case STRING:
 		*sdst = ret.addr;
 		break;
 	case INTEGER:
+		if (ret.size <= 1) return 1;
 		*idst = strtoul(ret.addr, NULL, 10);
 		break;
 	case FLOAT:
+		if (ret.size <= 1) return 1;
 		*fdst = strtof(ret.addr, NULL);
 		break;
 	}
