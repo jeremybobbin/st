@@ -2461,23 +2461,22 @@ run(void)
 		}
 		clock_gettime(CLOCK_MONOTONIC, &now);
 
-		if (FD_ISSET(ttyfd, &rfd)) {
-			ttyread();
+		if (FD_ISSET(xfd, &rfd)) {
+			while (XPending(xw.dpy)) {
+				XNextEvent(xw.dpy, &ev);
+				if (XFilterEvent(&ev, None))
+					continue;
+				if (handler[ev.type])
+					(handler[ev.type])(&ev);
+			}
 		}
 
 		if (FD_ISSET(ttyfd, &wfd)) {
 			tbufwrite();
 		}
 
-		if (FD_ISSET(xfd, &rfd)) {
-			do {
-				XNextEvent(xw.dpy, &ev);
-				if (XFilterEvent(&ev, None))
-					continue;
-				if (handler[ev.type]) {
-					(handler[ev.type])(&ev);
-				}
-			} while (XEventsQueued(xw.dpy, QueuedAlready));
+		if (FD_ISSET(ttyfd, &rfd)) {
+			ttyread();
 		}
 
 		if (blinktimeout && (tattrset(ATTR_BLINK) || (1 & win.cursor))) {
