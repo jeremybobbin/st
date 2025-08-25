@@ -53,28 +53,23 @@ enum selection_snap {
 	SNAP_LINE = 2
 };
 
-typedef unsigned char uchar;
-typedef unsigned int uint;
-typedef unsigned long ulong;
-typedef unsigned short ushort;
-
 typedef uint_least32_t Rune;
 
 #define Glyph Glyph_
 typedef struct {
-	Rune u;           /* character code */
-	ushort mode;      /* attribute flags */
-	uint32_t fg;      /* foreground  */
-	uint32_t bg;      /* background  */
-	int ustyle;	  /* underline style */
-	int ucolor[3];    /* underline color */
+	Rune u;               /* character code */
+	unsigned short mode;  /* attribute flags */
+	unsigned int fg;      /* foreground  */
+	unsigned int bg;      /* background  */
+	int ustyle;	      /* underline style */
+	int ucolor[3];        /* underline color */
 } Glyph;
 
 typedef Glyph *Line;
 
 typedef union {
 	int i;
-	uint ui;
+	unsigned int ui;
 	float f;
 	const void *v;
 	const char *s;

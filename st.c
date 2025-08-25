@@ -171,7 +171,7 @@ static void readcolonargs(char **, int, int[][CAR_PER_ARG]);
 static void csiparse(void);
 static void csireset(void);
 static void osc_color_response(int, int, int);
-static int eschandle(uchar);
+static int eschandle(unsigned char);
 static void strdump(void);
 static void strhandle(void);
 static void strparse(void);
@@ -203,12 +203,12 @@ static void tsetscroll(int, int);
 static void tswapscreen(void);
 static void tsetmode(int, int, const int *, int);
 static int twrite(const char *, int, int);
-static void tcontrolcode(uchar );
+static void tcontrolcode(unsigned char );
 static void tdectest(char );
 static void tdefutf8(char);
 static int32_t tdefcolor(const int *, int *, int);
 static void tdeftran(char);
-static void tstrsequence(uchar);
+static void tstrsequence(unsigned char);
 
 static void drawregion(int, int, int, int);
 
@@ -236,8 +236,8 @@ static int iofd = 1;
 static int cmdfd;
 static pid_t pid;
 
-static const uchar utfbyte[UTF_SIZ + 1] = {0x80,    0, 0xC0, 0xE0, 0xF0};
-static const uchar utfmask[UTF_SIZ + 1] = {0xC0, 0x80, 0xE0, 0xF0, 0xF8};
+static const unsigned char utfbyte[UTF_SIZ + 1] = {0x80,    0, 0xC0, 0xE0, 0xF0};
+static const unsigned char utfmask[UTF_SIZ + 1] = {0xC0, 0x80, 0xE0, 0xF0, 0xF8};
 static const Rune utfmin[UTF_SIZ + 1] = {       0,    0,  0x80,  0x800,  0x10000};
 static const Rune utfmax[UTF_SIZ + 1] = {0x10FFFF, 0x7F, 0x7FF, 0xFFFF, 0x10FFFF};
 
@@ -318,8 +318,8 @@ Rune
 utf8decodebyte(char c, size_t *i)
 {
 	for (*i = 0; *i < LEN(utfmask); ++(*i))
-		if (((uchar)c & utfmask[*i]) == utfbyte[*i])
-			return (uchar)c & ~utfmask[*i];
+		if (((unsigned char)c & utfmask[*i]) == utfbyte[*i])
+			return (unsigned char)c & ~utfmask[*i];
 
 	return 0;
 }
@@ -1004,7 +1004,7 @@ tcursor(int mode)
 void
 treset(void)
 {
-	uint i;
+	unsigned int i;
 
 	term.c = (TCursor){{
 		.mode = ATTR_NULL,
@@ -1315,11 +1315,11 @@ tdeleteline(int n)
 		tscrollup(term.c.y, n);
 }
 
-int32_t
+int
 tdefcolor(const int *attr, int *npar, int l)
 {
-	int32_t idx = -1;
-	uint r, g, b;
+	int idx = -1;
+	unsigned int r, g, b;
 
 	switch (attr[*npar + 1]) {
 	case 2: /* direct color in RGB space */
@@ -1368,8 +1368,7 @@ tdefcolor(const int *attr, int *npar, int l)
 void
 tsetattr(const int *attr, int l)
 {
-	int i;
-	int32_t idx;
+	int i, idx;
 
 	for (i = 0; i < l; i++) {
 		switch (attr[i]) {
@@ -1860,7 +1859,7 @@ void
 csidump(void)
 {
 	size_t i;
-	uint c;
+	unsigned int c;
 
 	fprintf(stderr, "ESC[");
 	for (i = 0; i < csiescseq.len; i++) {
@@ -2038,7 +2037,7 @@ void
 strdump(void)
 {
 	size_t i;
-	uint c;
+	unsigned int c;
 
 	fprintf(stderr, "ESC%c", strescseq.type);
 	for (i = 0; i < strescseq.len; i++) {
@@ -2143,7 +2142,7 @@ tdump(void)
 void
 tputtab(int n)
 {
-	uint x = term.c.x;
+	unsigned int x = term.c.x;
 
 	if (n > 0) {
 		while (x < term.col && n--)
@@ -2194,7 +2193,7 @@ tdectest(char c)
 }
 
 void
-tstrsequence(uchar c)
+tstrsequence(unsigned char c)
 {
 	switch (c) {
 	case 0x90:   /* DCS -- Device Control String */
@@ -2216,7 +2215,7 @@ tstrsequence(uchar c)
 }
 
 void
-tcontrolcode(uchar ascii)
+tcontrolcode(unsigned char ascii)
 {
 	switch (ascii) {
 	case '\t':   /* HT */
@@ -2317,7 +2316,7 @@ tcontrolcode(uchar ascii)
  * more characters for this sequence, otherwise 0
  */
 int
-eschandle(uchar ascii)
+eschandle(unsigned char ascii)
 {
 	switch (ascii) {
 	case '[':
@@ -2394,7 +2393,7 @@ eschandle(uchar ascii)
 		break;
 	default:
 		fprintf(stderr, "erresc: unknown sequence ESC 0x%02X '%c'\n",
-			(uchar) ascii, isprint(ascii)? ascii:'.');
+			(unsigned char) ascii, isprint(ascii)? ascii:'.');
 		break;
 	}
 	return 1;

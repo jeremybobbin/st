@@ -23,23 +23,23 @@ char *argv0;
 
 /* types used in config.h */
 typedef struct {
-	uint mod;
+	unsigned int mod;
 	KeySym keysym;
 	void (*func)(const Arg *);
 	const Arg arg;
 } Shortcut;
 
 typedef struct {
-	uint mod;
-	uint button;
+	unsigned int mod;
+	unsigned int button;
 	void (*func)(const Arg *);
 	const Arg arg;
-	uint  release;
+	unsigned int  release;
 } MouseShortcut;
 
 typedef struct {
 	KeySym k;
-	uint mask;
+	unsigned int mask;
 	char *s;
 	/* three-valued logic variables: 0 indifferent, 1 on, -1 off */
 	signed char appkey;    /* application keypad */
@@ -156,7 +156,7 @@ typedef struct {
 	GC gc;
 } DC;
 
-static inline ushort sixd_to_16bit(int);
+static inline unsigned short sixd_to_16bit(int);
 static int xmakeglyphfontspecs(XftGlyphFontSpec *, const Glyph *, int, int, int);
 static void xdrawglyphfontspecs(const XftGlyphFontSpec *, Glyph, int, int, int);
 static void xdrawglyph(Glyph, int, int);
@@ -187,8 +187,8 @@ static void kpress(XEvent *);
 static void cmessage(XEvent *);
 static void resize(XEvent *);
 static void focus(XEvent *);
-static uint buttonmask(uint);
-static int mouseaction(XEvent *, uint);
+static unsigned int buttonmask(unsigned int);
+static int mouseaction(XEvent *, unsigned int);
 static void brelease(XEvent *);
 static void bpress(XEvent *);
 static void bmotion(XEvent *);
@@ -199,8 +199,8 @@ static void selrequest(XEvent *);
 static void setsel(char *, Time);
 static void mousesel(XEvent *, int);
 static void mousereport(XEvent *);
-static char *kmap(KeySym, uint);
-static int match(uint, uint);
+static char *kmap(KeySym, unsigned int);
+static int match(unsigned int, unsigned int);
 
 static void run(void);
 static void usage(void);
@@ -269,7 +269,7 @@ static char *opt_line  = NULL;
 static char *opt_name  = NULL;
 static char *opt_title = NULL;
 
-static uint buttons; /* bit field of pressed buttons */
+static unsigned int buttons; /* bit field of pressed buttons */
 static int focused = 0;
 
 void
@@ -366,7 +366,7 @@ void
 mousesel(XEvent *e, int done)
 {
 	int type, seltype = SEL_REGULAR;
-	uint state = e->xbutton.state & ~(Button1Mask | forcemousemod);
+	unsigned int state = e->xbutton.state & ~(Button1Mask | forcemousemod);
 
 	for (type = 1; type < LEN(selmasks); ++type) {
 		if (match(selmasks[type], state)) {
@@ -451,8 +451,8 @@ mousereport(XEvent *e)
 	ttywrite(buf, len, 0);
 }
 
-uint
-buttonmask(uint button)
+unsigned int
+buttonmask(unsigned int button)
 {
 	return button == Button1 ? Button1Mask
 	     : button == Button2 ? Button2Mask
@@ -463,12 +463,12 @@ buttonmask(uint button)
 }
 
 int
-mouseaction(XEvent *e, uint release)
+mouseaction(XEvent *e, unsigned int release)
 {
 	MouseShortcut *ms;
 
 	/* ignore Button<N>mask for Button<N> - it's set on release */
-	uint state = e->xbutton.state & ~buttonmask(e->xbutton.button);
+	unsigned int state = e->xbutton.state & ~buttonmask(e->xbutton.button);
 
 	for (ms = mshortcuts; ms < mshortcuts + LEN(mshortcuts); ms++) {
 		if (ms->release == release &&
@@ -538,9 +538,9 @@ propnotify(XEvent *e)
 void
 selnotify(XEvent *e)
 {
-	ulong nitems, ofs, rem;
+	unsigned long nitems, ofs, rem;
 	int format;
-	uchar *data, *last, *repl;
+	unsigned char *data, *last, *repl;
 	Atom type, incratom, property = None;
 
 	incratom = XInternAtom(xw.dpy, "INCR", 0);
@@ -660,7 +660,7 @@ selrequest(XEvent *e)
 		string = xsel.xtarget;
 		XChangeProperty(xsre->display, xsre->requestor, xsre->property,
 				XA_ATOM, 32, PropModeReplace,
-				(uchar *) &string, 1);
+				(unsigned char *) &string, 1);
 		xev.property = xsre->property;
 	} else if (xsre->target == xsel.xtarget || xsre->target == XA_STRING) {
 		/*
@@ -682,7 +682,7 @@ selrequest(XEvent *e)
 			XChangeProperty(xsre->display, xsre->requestor,
 					xsre->property, xsre->target,
 					8, PropModeReplace,
-					(uchar *)seltext, strlen(seltext));
+					(unsigned char *)seltext, strlen(seltext));
 			xev.property = xsre->property;
 		}
 	}
@@ -778,7 +778,7 @@ xresize(int col, int row)
 	xw.specbuf = xrealloc(xw.specbuf, col * sizeof(GlyphFontSpec));
 }
 
-ushort
+unsigned short
 sixd_to_16bit(int x)
 {
 	return x == 0 ? 0 : 0x3737 + 0x2828 * x;
@@ -1300,7 +1300,7 @@ xinit(int cols, int rows)
 
 	xw.netwmpid = XInternAtom(xw.dpy, "_NET_WM_PID", False);
 	XChangeProperty(xw.dpy, xw.win, xw.netwmpid, XA_CARDINAL, 32,
-			PropModeReplace, (uchar *)&thispid, 1);
+			PropModeReplace, (unsigned char *)&thispid, 1);
 
 	win.mode = MODE_NUMLOCK;
 	resettitle();
@@ -1321,7 +1321,7 @@ int
 xmakeglyphfontspecs(XftGlyphFontSpec *specs, const Glyph *glyphs, int len, int x, int y)
 {
 	float winx = borderpx + x * win.cw, winy = borderpx + y * win.ch, xp, yp;
-	ushort mode, prevmode = USHRT_MAX;
+	unsigned short mode, prevmode = USHRT_MAX;
 	Font *font = &dc.font;
 	int frcflags = FRC_NORMAL;
 	float runewidth = win.cw;
@@ -2289,13 +2289,13 @@ focus(XEvent *ev)
 }
 
 int
-match(uint mask, uint state)
+match(unsigned int mask, unsigned int state)
 {
 	return mask == XK_ANY_MOD || mask == (state & ~ignoremod);
 }
 
 char*
-kmap(KeySym k, uint state)
+kmap(KeySym k, unsigned int state)
 {
 	Key *kp;
 	int i;
