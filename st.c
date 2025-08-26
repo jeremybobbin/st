@@ -412,7 +412,7 @@ void tnew(int, int);
 void tresize(int, int);
 void tsetdirtattr(int);
 void ttyhangup(void);
-int ttynew(const char *, char *, const char *, char **);
+int ttynew(char *, const char *, char **);
 size_t ttyread(void);
 void ttyresize(int, int);
 void ttywrite(const char *, size_t, int);
@@ -478,7 +478,6 @@ char *opt_class = NULL;
 char **opt_cmd  = NULL;
 char *opt_font  = NULL;
 char *opt_io    = NULL;
-char *opt_line  = NULL;
 char *opt_name  = NULL;
 char *opt_title = NULL;
 unsigned int buttons; /* bit field of pressed buttons */
@@ -965,29 +964,7 @@ void sigchld(int a) {
 	_exit(0);
 }
 
-void stty(char **args) {
-	char cmd[_POSIX_ARG_MAX], **p, *q, *s;
-	size_t n, siz;
-
-	if ((n = strlen(stty_args)) > sizeof(cmd)-1)
-		die("incorrect stty parameters\n");
-	memcpy(cmd, stty_args, n);
-	q = cmd + n;
-	siz = sizeof(cmd) - n;
-	for (p = args; p && (s = *p); ++p) {
-		if ((n = strlen(s)) > siz-1)
-			die("stty parameter length too long\n");
-		*q++ = ' ';
-		memcpy(q, s, n);
-		q += n;
-		siz -= n + 1;
-	}
-	*q = '\0';
-	if (system(cmd) != 0)
-		perror("Couldn't call stty");
-}
-
-int ttynew(const char *line, char *cmd, const char *out, char **args) {
+int ttynew(char *cmd, const char *out, char **args) {
 	int m, s;
 
 	if (out) {
@@ -997,14 +974,6 @@ int ttynew(const char *line, char *cmd, const char *out, char **args) {
 		if (iofd < 0) {
 			fprintf(stderr, "Error opening %s:%s\n", out, strerror(errno));
 		}
-	}
-
-	if (line) {
-		if ((cmdfd = open(line, O_RDWR)) < 0)
-			die("open line '%s' failed: %s\n", line, strerror(errno));
-		dup2(cmdfd, 0);
-		stty(args);
-		return cmdfd;
 	}
 
 	/* seems to work fine on linux, openbsd and freebsd */
@@ -4650,7 +4619,7 @@ void run(void) {
 		}
 	} while (ev.type != MapNotify);
 
-	ttyfd = ttynew(opt_line, shell, opt_io, opt_cmd);
+	ttyfd = ttynew(shell, opt_io, opt_cmd);
 	cresize(w, h);
 
 	for (timeout = -1, lastblink = (struct timespec){0};;) {
@@ -4779,7 +4748,7 @@ void usage(char *arg) {
 	    " [[-e] command [args ...]]\n"
 	    "       %s [-aiv] [-c class] [-f font] [-g geometry]"
 	    " [-n name] [-o file]\n"
-	    "          [-T title] [-t title] [-w windowid] -l line"
+	    "          [-T title] [-t title] [-w windowid]"
 	    " [stty_args ...]\n", arg, arg);
 }
 
@@ -4797,7 +4766,7 @@ int main(int argc, char *argv[]) {
 		}
 
 		switch (argv[i][1]) {
-		case 'A': case 'c': case 'f': case 'g': case 'l':
+		case 'A': case 'c': case 'f': case 'g':
 		case 'n': case 'o': case 't': case 'T':
 			if (i+1 >= argc || argv[i][2]) {
 				usage(argv[0]);
@@ -4818,9 +4787,6 @@ int main(int argc, char *argv[]) {
 				break;
 			case 'o':
 				opt_io = argv[i+1];
-				break;
-			case 'l':
-				opt_line = argv[i+1];
 				break;
 			case 'n':
 				opt_name = argv[i+1];
@@ -4854,7 +4820,7 @@ run:
 		opt_cmd = &argv[i];
 
 	if (!opt_title)
-		opt_title = (opt_line || !opt_cmd) ? "st" : opt_cmd[0];
+		opt_title = opt_cmd ? opt_cmd[0] : "st";
 
 	setlocale(LC_CTYPE, "");
 	XSetLocaleModifiers("");
