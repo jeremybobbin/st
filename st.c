@@ -397,60 +397,18 @@ void xsetmode(int, unsigned int);
 void xsetpointermotion(int);
 void xsetsel(char *);
 int xstartdraw(void);
-void xximspot(int, int);
-void die(const char *, ...);
-void redraw(void);
-void draw(void);
 void printscreen(const Arg *);
 void printsel(const Arg *);
 void sendbreak(const Arg *);
 void toggleprinter(const Arg *);
-int tattrset(int);
-void tresize(int, int);
-void tsetdirtattr(int);
-int ttynew(char *, const char *, char **);
-size_t ttyread(void);
-void ttyresize(int, int);
-void ttywrite(const char *, size_t, int);
-void selclear(void);
-void selstart(int, int, int);
-void selextend(int, int, int, int);
-int selected(int, int);
-char *getsel(void);
-size_t utf8encode(Rune, char *);
-void *xmalloc(size_t);
-void *xrealloc(void *, size_t);
-char *xstrdup(const char *);
 
-extern char *utmp;
-extern char *scroll;
-extern char *stty_args;
-extern char *vtiden;
+extern char *termname, *utmp, *scroll, *stty_args, *vtiden;
 extern wchar_t *worddelimiters;
-extern int allowaltscreen;
-extern int allowwindowops;
-extern char *termname;
-extern unsigned int tabspaces;
-extern unsigned int defaultfg;
-extern unsigned int defaultbg;
-extern unsigned int defaultcs;
+
+extern int allowaltscreen, allowwindowops;
+extern unsigned int tabspaces, defaultfg, defaultbg, defaultcs;
 extern float alpha, alphaUnfocused;
 
-void ttywriteraw(const char *, size_t);
-void tclearregion(int, int, int, int);
-void tdumpsel(void);
-void tdumpline(int);
-void tdump(void);
-void strparse(void);
-void tmoveto(int, int);
-void tputc(Rune);
-void tputtab(int);
-void tsetdirt(int, int);
-void tswapscreen(void);
-int twrite(const char *, int, int);
-void selnormalize(void);
-void selsnap(int *, int *, int);
-void selscroll(int, int);
 void xloadfonts(const char *, double);
 void cresize(int, int);
 void xresize(int, int);
@@ -491,6 +449,41 @@ const unsigned char utfbyte[UTF_SIZ + 1] = {0x80,    0, 0xC0, 0xE0, 0xF0};
 const unsigned char utfmask[UTF_SIZ + 1] = {0xC0, 0x80, 0xE0, 0xF0, 0xF8};
 const Rune utfmin[UTF_SIZ + 1] = {       0,    0,  0x80,  0x800,  0x10000};
 const Rune utfmax[UTF_SIZ + 1] = {0x10FFFF, 0x7F, 0x7FF, 0xFFFF, 0x10FFFF};
+
+void die(const char *errstr, ...) {
+	va_list ap;
+
+	va_start(ap, errstr);
+	vfprintf(stderr, errstr, ap);
+	va_end(ap);
+	exit(1);
+}
+
+void *xmalloc(size_t len) {
+	void *p;
+
+	if (!(p = malloc(len)))
+		die("malloc: %s\n", strerror(errno));
+
+	return p;
+}
+
+void *xrealloc(void *p, size_t len) {
+	if ((p = realloc(p, len)) == NULL)
+		die("realloc: %s\n", strerror(errno));
+
+	return p;
+}
+
+char *xstrdup(const char *s) {
+	char *p;
+
+	if ((p = strdup(s)) == NULL)
+		die("strdup: %s\n", strerror(errno));
+
+	return p;
+}
+
 
 size_t utf8validate(Rune *u, size_t i) {
 	if (!BETWEEN(*u, utfmin[i], utfmax[i]) || BETWEEN(*u, 0xD800, 0xDFFF))
@@ -625,31 +618,6 @@ ssize_t xwrite(int fd, const char *s, size_t len) {
 	return aux;
 }
 
-void *xmalloc(size_t len) {
-	void *p;
-
-	if (!(p = malloc(len)))
-		die("malloc: %s\n", strerror(errno));
-
-	return p;
-}
-
-void *xrealloc(void *p, size_t len) {
-	if ((p = realloc(p, len)) == NULL)
-		die("realloc: %s\n", strerror(errno));
-
-	return p;
-}
-
-char *xstrdup(const char *s) {
-	char *p;
-
-	if ((p = strdup(s)) == NULL)
-		die("strdup: %s\n", strerror(errno));
-
-	return p;
-}
-
 int tlinelen(int y) {
 	int i = term.col;
 
@@ -662,86 +630,40 @@ int tlinelen(int y) {
 	return i;
 }
 
-void selstart(int col, int row, int snap) {
-	selclear();
-	sel.mode = SEL_EMPTY;
-	sel.type = SEL_REGULAR;
-	sel.alt = (term.mode&(MODE_ALTSCREEN)) != 0;
-	sel.snap = snap;
-	sel.oe.x = sel.ob.x = col;
-	sel.oe.y = sel.ob.y = row;
-	selnormalize();
+int tattrset(int attr) {
+	int i, j;
 
-	if (sel.snap != 0)
-		sel.mode = SEL_READY;
-	tsetdirt(sel.nb.y, sel.ne.y);
-}
-
-void selextend(int col, int row, int type, int done) {
-	int oldey, oldex, oldsby, oldsey, oldtype;
-
-	if (sel.mode == SEL_IDLE)
-		return;
-	if (done && sel.mode == SEL_EMPTY) {
-		selclear();
-		return;
+	for (i = 0; i < term.row-1; i++) {
+		for (j = 0; j < term.col-1; j++) {
+			if (term.line[i][j].mode & attr)
+				return 1;
+		}
 	}
 
-	oldey = sel.oe.y;
-	oldex = sel.oe.x;
-	oldsby = sel.nb.y;
-	oldsey = sel.ne.y;
-	oldtype = sel.type;
-
-	sel.oe.x = col;
-	sel.oe.y = row;
-	selnormalize();
-	sel.type = type;
-
-	if (oldey != sel.oe.y || oldex != sel.oe.x || oldtype != sel.type || sel.mode == SEL_EMPTY)
-		tsetdirt(MIN(sel.nb.y, oldsby), MAX(sel.ne.y, oldsey));
-
-	sel.mode = done ? SEL_IDLE : SEL_READY;
+	return 0;
 }
 
-void selnormalize(void) {
+void tsetdirt(int top, int bot) {
 	int i;
 
-	if (sel.type == SEL_REGULAR && sel.ob.y != sel.oe.y) {
-		sel.nb.x = sel.ob.y < sel.oe.y ? sel.ob.x : sel.oe.x;
-		sel.ne.x = sel.ob.y < sel.oe.y ? sel.oe.x : sel.ob.x;
-	} else {
-		sel.nb.x = MIN(sel.ob.x, sel.oe.x);
-		sel.ne.x = MAX(sel.ob.x, sel.oe.x);
-	}
-	sel.nb.y = MIN(sel.ob.y, sel.oe.y);
-	sel.ne.y = MAX(sel.ob.y, sel.oe.y);
+	LIMIT(top, 0, term.row-1);
+	LIMIT(bot, 0, term.row-1);
 
-	selsnap(&sel.nb.x, &sel.nb.y, -1);
-	selsnap(&sel.ne.x, &sel.ne.y, +1);
-
-	/* expand selection over line breaks */
-	if (sel.type == SEL_RECTANGULAR)
-		return;
-	i = tlinelen(sel.nb.y);
-	if (i < sel.nb.x)
-		sel.nb.x = i;
-	if (tlinelen(sel.ne.y) <= sel.ne.x)
-		sel.ne.x = term.col - 1;
+	for (i = top; i <= bot; i++)
+		term.dirty[i] = 1;
 }
 
-int selected(int x, int y) {
-	if (sel.mode == SEL_EMPTY || sel.ob.x == -1 ||
-			sel.alt != (term.mode&(MODE_ALTSCREEN)))
-		return 0;
+void tsetdirtattr(int attr) {
+	int i, j;
 
-	if (sel.type == SEL_RECTANGULAR)
-		return BETWEEN(y, sel.nb.y, sel.ne.y)
-		    && BETWEEN(x, sel.nb.x, sel.ne.x);
-
-	return BETWEEN(y, sel.nb.y, sel.ne.y)
-	    && (y != sel.nb.y || x >= sel.nb.x)
-	    && (y != sel.ne.y || x <= sel.ne.x);
+	for (i = 0; i < term.row-1; i++) {
+		for (j = 0; j < term.col-1; j++) {
+			if (term.line[i][j].mode & attr) {
+				tsetdirt(i, i);
+				break;
+			}
+		}
+	}
 }
 
 void selsnap(int *x, int *y, int direction) {
@@ -815,6 +737,99 @@ void selsnap(int *x, int *y, int direction) {
 	}
 }
 
+
+void selnormalize(void) {
+	int i;
+
+	if (sel.type == SEL_REGULAR && sel.ob.y != sel.oe.y) {
+		sel.nb.x = sel.ob.y < sel.oe.y ? sel.ob.x : sel.oe.x;
+		sel.ne.x = sel.ob.y < sel.oe.y ? sel.oe.x : sel.ob.x;
+	} else {
+		sel.nb.x = MIN(sel.ob.x, sel.oe.x);
+		sel.ne.x = MAX(sel.ob.x, sel.oe.x);
+	}
+	sel.nb.y = MIN(sel.ob.y, sel.oe.y);
+	sel.ne.y = MAX(sel.ob.y, sel.oe.y);
+
+	selsnap(&sel.nb.x, &sel.nb.y, -1);
+	selsnap(&sel.ne.x, &sel.ne.y, +1);
+
+	/* expand selection over line breaks */
+	if (sel.type == SEL_RECTANGULAR)
+		return;
+	i = tlinelen(sel.nb.y);
+	if (i < sel.nb.x)
+		sel.nb.x = i;
+	if (tlinelen(sel.ne.y) <= sel.ne.x)
+		sel.ne.x = term.col - 1;
+}
+
+void selclear(void) {
+	if (sel.ob.x == -1)
+		return;
+	sel.mode = SEL_IDLE;
+	sel.ob.x = -1;
+	tsetdirt(sel.nb.y, sel.ne.y);
+}
+
+void selstart(int col, int row, int snap) {
+	selclear();
+	sel.mode = SEL_EMPTY;
+	sel.type = SEL_REGULAR;
+	sel.alt = (term.mode&(MODE_ALTSCREEN));
+	sel.snap = snap;
+	sel.oe.x = sel.ob.x = col;
+	sel.oe.y = sel.ob.y = row;
+	selnormalize();
+
+	if (sel.snap != 0)
+		sel.mode = SEL_READY;
+	tsetdirt(sel.nb.y, sel.ne.y);
+}
+
+
+void selextend(int col, int row, int type, int done) {
+	int oldey, oldex, oldsby, oldsey, oldtype;
+
+	if (sel.mode == SEL_IDLE)
+		return;
+	if (done && sel.mode == SEL_EMPTY) {
+		selclear();
+		return;
+	}
+
+	oldey = sel.oe.y;
+	oldex = sel.oe.x;
+	oldsby = sel.nb.y;
+	oldsey = sel.ne.y;
+	oldtype = sel.type;
+
+	sel.oe.x = col;
+	sel.oe.y = row;
+	selnormalize();
+	sel.type = type;
+
+	if (oldey != sel.oe.y || oldex != sel.oe.x || oldtype != sel.type || sel.mode == SEL_EMPTY)
+		tsetdirt(MIN(sel.nb.y, oldsby), MAX(sel.ne.y, oldsey));
+
+	sel.mode = done ? SEL_IDLE : SEL_READY;
+}
+
+
+int selected(int x, int y) {
+	if (sel.mode == SEL_EMPTY || sel.ob.x == -1 ||
+			sel.alt != (term.mode&(MODE_ALTSCREEN)))
+		return 0;
+
+	if (sel.type == SEL_RECTANGULAR)
+		return BETWEEN(y, sel.nb.y, sel.ne.y)
+		    && BETWEEN(x, sel.nb.x, sel.ne.x);
+
+	return BETWEEN(y, sel.nb.y, sel.ne.y)
+	    && (y != sel.nb.y || x >= sel.nb.x)
+	    && (y != sel.ne.y || x <= sel.ne.x);
+}
+
 char *getsel(void) {
 	char *str, *ptr;
 	int y, bufsize, lastx, linelen;
@@ -866,23 +881,6 @@ char *getsel(void) {
 	}
 	*ptr = 0;
 	return str;
-}
-
-void selclear(void) {
-	if (sel.ob.x == -1)
-		return;
-	sel.mode = SEL_IDLE;
-	sel.ob.x = -1;
-	tsetdirt(sel.nb.y, sel.ne.y);
-}
-
-void die(const char *errstr, ...) {
-	va_list ap;
-
-	va_start(ap, errstr);
-	vfprintf(stderr, errstr, ap);
-	va_end(ap);
-	exit(1);
 }
 
 void execsh(char *cmd, char **args) {
@@ -1002,6 +1000,38 @@ int ttynew(char *cmd, const char *out, char **args) {
 	return cmdfd;
 }
 
+void tputc(Rune u);
+
+int twrite(const char *buf, int buflen, int show_ctrl) {
+	int charsize;
+	Rune u;
+	int n;
+
+	for (n = 0; n < buflen; n += charsize) {
+		if ((term.mode&(MODE_UTF8))) {
+			/* process a complete utf8 char */
+			charsize = utf8decode(buf + n, &u, buflen - n);
+			if (charsize == 0)
+				break;
+		} else {
+			u = buf[n] & 0xFF;
+			charsize = 1;
+		}
+		if (show_ctrl && ISCONTROL(u)) {
+			if (u & 0x80) {
+				u &= 0x7f;
+				tputc('^');
+				tputc('[');
+			} else if (u != '\n' && u != '\r' && u != '\t') {
+				u ^= 0x40;
+				tputc('^');
+			}
+		}
+		tputc(u);
+	}
+	return n;
+}
+
 size_t ttyread(void) {
 	static char buf[BUFSIZ];
 	static int buflen = 0;
@@ -1024,6 +1054,21 @@ size_t ttyread(void) {
 			memmove(buf, buf + written, buflen);
 		return ret;
 	}
+}
+
+void ttywriteraw(const char *s, size_t n) {
+	if (tbuf.siz - tbuf.len < n) {
+		tbuf.siz = tbuf.siz ? tbuf.siz : 256;
+		while (tbuf.siz - tbuf.len < n)
+			tbuf.siz *= 2;
+		tbuf.buf = xrealloc(tbuf.buf, tbuf.siz);
+	}
+
+	memcpy(&tbuf.buf[tbuf.len], s, n);
+	tbuf.len += n;
+
+	return;
+
 }
 
 void ttywrite(const char *s, size_t n, int may_echo) {
@@ -1052,21 +1097,6 @@ void ttywrite(const char *s, size_t n, int may_echo) {
 	}
 }
 
-void ttywriteraw(const char *s, size_t n) {
-	if (tbuf.siz - tbuf.len < n) {
-		tbuf.siz = tbuf.siz ? tbuf.siz : 256;
-		while (tbuf.siz - tbuf.len < n)
-			tbuf.siz *= 2;
-		tbuf.buf = xrealloc(tbuf.buf, tbuf.siz);
-	}
-
-	memcpy(&tbuf.buf[tbuf.len], s, n);
-	tbuf.len += n;
-
-	return;
-
-}
-
 void ttyresize(int tw, int th) {
 	struct winsize w;
 
@@ -1078,40 +1108,23 @@ void ttyresize(int tw, int th) {
 		fprintf(stderr, "Couldn't set window size: %s\n", strerror(errno));
 }
 
-int tattrset(int attr) {
-	int i, j;
+void tmoveto(int x, int y) {
+	int miny, maxy;
 
-	for (i = 0; i < term.row-1; i++) {
-		for (j = 0; j < term.col-1; j++) {
-			if (term.line[i][j].mode & attr)
-				return 1;
-		}
+	if (term.c.state & CURSOR_ORIGIN) {
+		miny = term.top;
+		maxy = term.bot;
+	} else {
+		miny = 0;
+		maxy = term.row - 1;
 	}
-
-	return 0;
+	term.c.state &= ~CURSOR_WRAPNEXT;
+	term.c.x = LIMIT(x, 0, term.col-1);
+	term.c.y = LIMIT(y, miny, maxy);
 }
 
-void tsetdirt(int top, int bot) {
-	int i;
-
-	LIMIT(top, 0, term.row-1);
-	LIMIT(bot, 0, term.row-1);
-
-	for (i = top; i <= bot; i++)
-		term.dirty[i] = 1;
-}
-
-void tsetdirtattr(int attr) {
-	int i, j;
-
-	for (i = 0; i < term.row-1; i++) {
-		for (j = 0; j < term.col-1; j++) {
-			if (term.line[i][j].mode & attr) {
-				tsetdirt(i, i);
-				break;
-			}
-		}
-	}
+void tmoveato(int x, int y) {
+	tmoveto(x, y + ((term.c.state & CURSOR_ORIGIN) ? term.top: 0));
 }
 
 void tcursor(int mode) {
@@ -1125,6 +1138,44 @@ void tcursor(int mode) {
 		tmoveto(c[alt].x, c[alt].y);
 	}
 }
+
+void tclearregion(int x1, int y1, int x2, int y2) {
+	int x, y, temp;
+	Glyph *gp;
+
+	if (x1 > x2)
+		temp = x1, x1 = x2, x2 = temp;
+	if (y1 > y2)
+		temp = y1, y1 = y2, y2 = temp;
+
+	LIMIT(x1, 0, term.col-1);
+	LIMIT(x2, 0, term.col-1);
+	LIMIT(y1, 0, term.row-1);
+	LIMIT(y2, 0, term.row-1);
+
+	for (y = y1; y <= y2; y++) {
+		term.dirty[y] = 1;
+		for (x = x1; x <= x2; x++) {
+			gp = &term.line[y][x];
+			if (selected(x, y))
+				selclear();
+			gp->fg = term.c.attr.fg;
+			gp->bg = term.c.attr.bg;
+			gp->mode = 0;
+			gp->u = ' ';
+		}
+	}
+}
+
+void tswapscreen(void) {
+	Line *tmp = term.line;
+
+	term.line = term.alt;
+	term.alt = tmp;
+	term.mode ^= MODE_ALTSCREEN;
+	tsetdirt(0, term.row-1);
+}
+
 
 void treset(void) {
 	unsigned int i;
@@ -1152,13 +1203,22 @@ void treset(void) {
 	}
 }
 
-void tswapscreen(void) {
-	Line *tmp = term.line;
+void selscroll(int orig, int n) {
+	if (sel.ob.x == -1 || sel.alt != (term.mode&(MODE_ALTSCREEN)))
+		return;
 
-	term.line = term.alt;
-	term.alt = tmp;
-	term.mode ^= MODE_ALTSCREEN;
-	tsetdirt(0, term.row-1);
+	if (BETWEEN(sel.nb.y, orig, term.bot) != BETWEEN(sel.ne.y, orig, term.bot)) {
+		selclear();
+	} else if (BETWEEN(sel.nb.y, orig, term.bot)) {
+		sel.ob.y += n;
+		sel.oe.y += n;
+		if (sel.ob.y < term.top || sel.ob.y > term.bot ||
+		    sel.oe.y < term.top || sel.oe.y > term.bot) {
+			selclear();
+		} else {
+			selnormalize();
+		}
+	}
 }
 
 void tscrolldown(int orig, int n) {
@@ -1195,24 +1255,6 @@ void tscrollup(int orig, int n) {
 	}
 
 	selscroll(orig, -n);
-}
-
-void selscroll(int orig, int n) {
-	if (sel.ob.x == -1 || sel.alt != (term.mode&(MODE_ALTSCREEN)))
-		return;
-
-	if (BETWEEN(sel.nb.y, orig, term.bot) != BETWEEN(sel.ne.y, orig, term.bot)) {
-		selclear();
-	} else if (BETWEEN(sel.nb.y, orig, term.bot)) {
-		sel.ob.y += n;
-		sel.oe.y += n;
-		if (sel.ob.y < term.top || sel.ob.y > term.bot ||
-		    sel.oe.y < term.top || sel.oe.y > term.bot) {
-			selclear();
-		} else {
-			selnormalize();
-		}
-	}
 }
 
 void tnewline(int first_col) {
@@ -1304,26 +1346,6 @@ void csiparse(void) {
 	csiescseq.mode[1] = (p < csiescseq.buf+csiescseq.len) ? *p : '\0';
 }
 
-/* for absolute user moves, when decom is set */
-void tmoveato(int x, int y) {
-	tmoveto(x, y + ((term.c.state & CURSOR_ORIGIN) ? term.top: 0));
-}
-
-void tmoveto(int x, int y) {
-	int miny, maxy;
-
-	if (term.c.state & CURSOR_ORIGIN) {
-		miny = term.top;
-		maxy = term.bot;
-	} else {
-		miny = 0;
-		maxy = term.row - 1;
-	}
-	term.c.state &= ~CURSOR_WRAPNEXT;
-	term.c.x = LIMIT(x, 0, term.col-1);
-	term.c.y = LIMIT(y, miny, maxy);
-}
-
 void tsetchar(Rune u, const Glyph *attr, int x, int y) {
 	static const char *vt100_0[62] = { /* 0x41 - 0x7e */
 		"↑", "↓", "→", "←", "█", "▚", "☃", /* A - G */
@@ -1356,34 +1378,6 @@ void tsetchar(Rune u, const Glyph *attr, int x, int y) {
 	term.dirty[y] = 1;
 	term.line[y][x] = *attr;
 	term.line[y][x].u = u;
-}
-
-void tclearregion(int x1, int y1, int x2, int y2) {
-	int x, y, temp;
-	Glyph *gp;
-
-	if (x1 > x2)
-		temp = x1, x1 = x2, x2 = temp;
-	if (y1 > y2)
-		temp = y1, y1 = y2, y2 = temp;
-
-	LIMIT(x1, 0, term.col-1);
-	LIMIT(x2, 0, term.col-1);
-	LIMIT(y1, 0, term.row-1);
-	LIMIT(y2, 0, term.row-1);
-
-	for (y = y1; y <= y2; y++) {
-		term.dirty[y] = 1;
-		for (x = x1; x <= x2; x++) {
-			gp = &term.line[y][x];
-			if (selected(x, y))
-				selclear();
-			gp->fg = term.c.attr.fg;
-			gp->bg = term.c.attr.bg;
-			gp->mode = 0;
-			gp->u = ' ';
-		}
-	}
 }
 
 void tdeletechar(int n) {
@@ -1726,6 +1720,58 @@ void tsetmode(int priv, int set, const int *args, int narg) {
 	}
 }
 
+void tprinter(char *s, size_t len) {
+	if (iofd != -1 && xwrite(iofd, s, len) < 0) {
+		perror("Error writing to output file");
+		close(iofd);
+		iofd = -1;
+	}
+}
+
+void tdumpline(int n) {
+	char buf[UTF_SIZ];
+	const Glyph *bp, *end;
+
+	bp = &term.line[n][0];
+	end = &bp[MIN(tlinelen(n), term.col) - 1];
+	if (bp != end || bp->u != ' ') {
+		for ( ; bp <= end; ++bp)
+			tprinter(buf, utf8encode(bp->u, buf));
+	}
+	tprinter("\n", 1);
+}
+
+void tdump(void) {
+	int i;
+
+	for (i = 0; i < term.row; ++i)
+		tdumpline(i);
+}
+
+void tdumpsel(void) {
+	char *ptr;
+
+	if ((ptr = getsel())) {
+		tprinter(ptr, strlen(ptr));
+		free(ptr);
+	}
+}
+
+void tputtab(int n) {
+	unsigned int x = term.c.x;
+
+	if (n > 0) {
+		while (x < term.col && n--)
+			for (++x; x < term.col && !term.tabs[x]; ++x)
+				/* nothing */ ;
+	} else if (n < 0) {
+		while (x > 0 && n++)
+			for (--x; x > 0 && !term.tabs[x]; --x)
+				/* nothing */ ;
+	}
+	term.c.x = LIMIT(x, 0, term.col-1);
+}
+
 void csihandle(void) {
 	char buf[40];
 	int len;
@@ -1983,6 +2029,26 @@ void strdump(void) {
 	fprintf(stderr, "ESC\\\n");
 }
 
+void strparse(void) {
+	int c;
+	char *p = strescseq.buf;
+
+	strescseq.narg = 0;
+	strescseq.buf[strescseq.len] = '\0';
+
+	if (*p == '\0')
+		return;
+
+	while (strescseq.narg < STR_ARG_SIZ) {
+		strescseq.args[strescseq.narg++] = p;
+		while ((c = *p) != ';' && c != '\0')
+			++p;
+		if (c == '\0')
+			return;
+		*p++ = '\0';
+	}
+}
+
 void strhandle(void) {
 	char *p = NULL, *dec;
 	int j, narg, par;
@@ -2080,34 +2146,6 @@ void strhandle(void) {
 	strdump();
 }
 
-void strparse(void) {
-	int c;
-	char *p = strescseq.buf;
-
-	strescseq.narg = 0;
-	strescseq.buf[strescseq.len] = '\0';
-
-	if (*p == '\0')
-		return;
-
-	while (strescseq.narg < STR_ARG_SIZ) {
-		strescseq.args[strescseq.narg++] = p;
-		while ((c = *p) != ';' && c != '\0')
-			++p;
-		if (c == '\0')
-			return;
-		*p++ = '\0';
-	}
-}
-
-void tprinter(char *s, size_t len) {
-	if (iofd != -1 && xwrite(iofd, s, len) < 0) {
-		perror("Error writing to output file");
-		close(iofd);
-		iofd = -1;
-	}
-}
-
 void sendbreak(const Arg *arg) {
 	if (tcsendbreak(cmdfd, 0))
 		perror("Error sending break");
@@ -2123,50 +2161,6 @@ void printscreen(const Arg *arg) {
 
 void printsel(const Arg *arg) {
 	tdumpsel();
-}
-
-void tdumpsel(void) {
-	char *ptr;
-
-	if ((ptr = getsel())) {
-		tprinter(ptr, strlen(ptr));
-		free(ptr);
-	}
-}
-
-void tdumpline(int n) {
-	char buf[UTF_SIZ];
-	const Glyph *bp, *end;
-
-	bp = &term.line[n][0];
-	end = &bp[MIN(tlinelen(n), term.col) - 1];
-	if (bp != end || bp->u != ' ') {
-		for ( ; bp <= end; ++bp)
-			tprinter(buf, utf8encode(bp->u, buf));
-	}
-	tprinter("\n", 1);
-}
-
-void tdump(void) {
-	int i;
-
-	for (i = 0; i < term.row; ++i)
-		tdumpline(i);
-}
-
-void tputtab(int n) {
-	unsigned int x = term.c.x;
-
-	if (n > 0) {
-		while (x < term.col && n--)
-			for (++x; x < term.col && !term.tabs[x]; ++x)
-				/* nothing */ ;
-	} else if (n < 0) {
-		while (x > 0 && n++)
-			for (--x; x > 0 && !term.tabs[x]; --x)
-				/* nothing */ ;
-	}
-	term.c.x = LIMIT(x, 0, term.col-1);
 }
 
 void tstrsequence(unsigned char c) {
@@ -2533,35 +2527,6 @@ check_control_code:
 	}
 }
 
-int twrite(const char *buf, int buflen, int show_ctrl) {
-	int charsize;
-	Rune u;
-	int n;
-
-	for (n = 0; n < buflen; n += charsize) {
-		if ((term.mode&(MODE_UTF8))) {
-			/* process a complete utf8 char */
-			charsize = utf8decode(buf + n, &u, buflen - n);
-			if (charsize == 0)
-				break;
-		} else {
-			u = buf[n] & 0xFF;
-			charsize = 1;
-		}
-		if (show_ctrl && ISCONTROL(u)) {
-			if (u & 0x80) {
-				u &= 0x7f;
-				tputc('^');
-				tputc('[');
-			} else if (u != '\n' && u != '\r' && u != '\t') {
-				u ^= 0x40;
-				tputc('^');
-			}
-		}
-		tputc(u);
-	}
-	return n;
-}
 
 void tresize(int col, int row) {
 	int i;
@@ -2654,34 +2619,6 @@ void drawregion(int x1, int y1, int x2, int y2) {
 	}
 }
 
-void draw(void) {
-	int cx = term.c.x, ocx = term.ocx, ocy = term.ocy;
-
-	if (!xstartdraw())
-		return;
-
-	/* adjust cursor position */
-	LIMIT(term.ocx, 0, term.col-1);
-	LIMIT(term.ocy, 0, term.row-1);
-	if (term.line[term.ocy][term.ocx].mode & ATTR_WDUMMY)
-		term.ocx--;
-	if (term.line[term.c.y][cx].mode & ATTR_WDUMMY)
-		cx--;
-
-	drawregion(0, 0, term.col, term.row);
-	xdrawcursor(cx, term.c.y, term.line[term.c.y][cx], term.ocx, term.ocy, term.line[term.ocy][term.ocx]);
-	term.ocx = cx;
-	term.ocy = term.c.y;
-	xfinishdraw();
-	if (ocx != term.ocx || ocy != term.ocy)
-		xximspot(term.ocx, term.ocy);
-}
-
-void redraw(void) {
-	tsetdirt(0, term.row-1);
-	draw();
-}
-
 void clippaste(const Arg *dummy) {
 	Atom clipboard;
 
@@ -2701,6 +2638,7 @@ void ttysend(const Arg *arg) {
 	ttywrite(arg->s, strlen(arg->s), 1);
 }
 
+
 void xunloadfont(Font *f) {
 	XftFontClose(xw.dpy, f->match);
 	FcPatternDestroy(f->pattern);
@@ -2718,6 +2656,8 @@ void xunloadfonts(void) {
 	xunloadfont(&dc.ifont);
 	xunloadfont(&dc.ibfont);
 }
+
+void redraw(void);
 
 void zoomabs(const Arg *arg) {
 	xunloadfonts();
@@ -2744,6 +2684,42 @@ void zoomreset(const Arg *arg) {
 }
 
 #include "config.h"
+
+void draw(void) {
+	int cx = term.c.x, ocx = term.ocx, ocy = term.ocy;
+
+	if (!xstartdraw())
+		return;
+
+	/* adjust cursor position */
+	LIMIT(term.ocx, 0, term.col-1);
+	LIMIT(term.ocy, 0, term.row-1);
+	if (term.line[term.ocy][term.ocx].mode & ATTR_WDUMMY)
+		term.ocx--;
+	if (term.line[term.c.y][cx].mode & ATTR_WDUMMY)
+		cx--;
+
+	drawregion(0, 0, term.col, term.row);
+	xdrawcursor(cx, term.c.y, term.line[term.c.y][cx], term.ocx, term.ocy, term.line[term.ocy][term.ocx]);
+	term.ocx = cx;
+	term.ocy = term.c.y;
+	xfinishdraw();
+	if (ocx != term.ocx || ocy != term.ocy) {
+		
+		if (xw.ime.xic == NULL)
+			return;
+
+		xw.ime.spot.x = borderpx + term.ocx * win.cw;
+		xw.ime.spot.y = borderpx + (term.ocy + 1) * win.ch;
+
+		XSetICValues(xw.ime.xic, XNPreeditAttributes, xw.ime.spotlist, NULL);
+	}
+}
+
+void redraw(void) {
+	tsetdirt(0, term.row-1);
+	draw();
+}
 
 int xloadfont(Font *f, FcPattern *pattern) {
 	FcPattern *configured;
@@ -3258,6 +3234,23 @@ void brelease(XEvent *e) {
 		mousesel(e, 1);
 }
 
+void xclear(int x1, int y1, int x2, int y2) {
+	XftDrawRect(xw.draw, &dc.col[(win.mode&(MODE_REVERSE))? defaultfg : defaultbg], x1, y1, x2-x1, y2-y1);
+}
+
+void xresize(int col, int row) {
+	win.tw = col * win.cw;
+	win.th = row * win.ch;
+
+	XFreePixmap(xw.dpy, xw.buf);
+	xw.buf = XCreatePixmap(xw.dpy, xw.win, win.w, win.h, xw.depth);
+	XftDrawChange(xw.draw, xw.buf);
+	xclear(0, 0, win.w, win.h);
+
+	/* resize to new width */
+	xw.specbuf = xrealloc(xw.specbuf, col * sizeof(GlyphFontSpec));
+}
+
 void cresize(int width, int height) {
 	int col, row;
 
@@ -3274,23 +3267,6 @@ void cresize(int width, int height) {
 	tresize(col, row);
 	xresize(col, row);
 	ttyresize(win.tw, win.th);
-}
-
-void xclear(int x1, int y1, int x2, int y2) {
-	XftDrawRect(xw.draw, &dc.col[(win.mode&(MODE_REVERSE))? defaultfg : defaultbg], x1, y1, x2-x1, y2-y1);
-}
-
-void xresize(int col, int row) {
-	win.tw = col * win.cw;
-	win.th = row * win.ch;
-
-	XFreePixmap(xw.dpy, xw.buf);
-	xw.buf = XCreatePixmap(xw.dpy, xw.win, win.w, win.h, xw.depth);
-	XftDrawChange(xw.draw, xw.buf);
-	xclear(0, 0, win.w, win.h);
-
-	/* resize to new width */
-	xw.specbuf = xrealloc(xw.specbuf, col * sizeof(GlyphFontSpec));
 }
 
 unsigned short sixd_to_16bit(int x) {
@@ -4362,16 +4338,6 @@ void xfinishdraw(void) {
 	XSetForeground(xw.dpy, dc.gc,
 			dc.col[(win.mode&(MODE_REVERSE))?
 				defaultfg : defaultbg].pixel);
-}
-
-void xximspot(int x, int y) {
-	if (xw.ime.xic == NULL)
-		return;
-
-	xw.ime.spot.x = borderpx + x * win.cw;
-	xw.ime.spot.y = borderpx + (y + 1) * win.ch;
-
-	XSetICValues(xw.ime.xic, XNPreeditAttributes, xw.ime.spotlist, NULL);
 }
 
 void xsetpointermotion(int set) {
