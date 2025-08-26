@@ -175,7 +175,7 @@ typedef struct {
 	char *name;
 	enum resource_type type;
 	void *dst;
-} ResourcePref;
+} Resource;
 
 /* Undercurl slope types */
 enum undercurl_slope_type {
@@ -3510,7 +3510,7 @@ void xinit(int cols, int rows) {
 
 	// Xresources
 	XrmDatabase db;
-	ResourcePref *p;
+	Resource *p;
 	XrmValue ret;
 	char *type;
 	char *resm;
