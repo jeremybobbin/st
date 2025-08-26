@@ -413,7 +413,6 @@ size_t ttyread(void);
 void ttyresize(int, int);
 void ttywrite(const char *, size_t, int);
 void selclear(void);
-void selinit(void);
 void selstart(int, int, int);
 void selextend(int, int, int, int);
 int selected(int, int);
@@ -649,12 +648,6 @@ char *xstrdup(const char *s) {
 		die("strdup: %s\n", strerror(errno));
 
 	return p;
-}
-
-void selinit(void) {
-	sel.mode = SEL_IDLE;
-	sel.snap = 0;
-	sel.ob.x = -1;
 }
 
 int tlinelen(int y) {
@@ -4300,13 +4293,6 @@ void xdrawcursor(int cx, int cy, Glyph g, int ox, int oy, Glyph og) {
 	}
 }
 
-void xsetenv(void) {
-	char buf[sizeof(long) * 8 + 1];
-
-	snprintf(buf, sizeof(buf), "%lu", xw.win);
-	setenv("WINDOWID", buf, 1);
-}
-
 void xseticontitle(char *p) {
 	XTextProperty prop;
 	DEFAULT(p, opt_title);
@@ -4782,8 +4768,15 @@ run:
 	treset();
 
 	xinit(cols, rows);
-	xsetenv();
-	selinit();
+
+	char buf[16];
+	snprintf(buf, sizeof(buf), "%lu", xw.win);
+	setenv("WINDOWID", buf, 1);
+
+	sel.mode = SEL_IDLE;
+	sel.snap = 0;
+	sel.ob.x = -1;
+
 	run();
 
 	return 0;
