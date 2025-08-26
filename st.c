@@ -500,8 +500,7 @@ const unsigned char utfmask[UTF_SIZ + 1] = {0xC0, 0x80, 0xE0, 0xF0, 0xF8};
 const Rune utfmin[UTF_SIZ + 1] = {       0,    0,  0x80,  0x800,  0x10000};
 const Rune utfmax[UTF_SIZ + 1] = {0x10FFFF, 0x7F, 0x7FF, 0xFFFF, 0x10FFFF};
 
-size_t
-utf8validate(Rune *u, size_t i)
+size_t utf8validate(Rune *u, size_t i)
 {
 	if (!BETWEEN(*u, utfmin[i], utfmax[i]) || BETWEEN(*u, 0xD800, 0xDFFF))
 		*u = UTF_INVALID;
@@ -511,8 +510,7 @@ utf8validate(Rune *u, size_t i)
 	return i;
 }
 
-Rune
-utf8decodebyte(char c, size_t *i)
+Rune utf8decodebyte(char c, size_t *i)
 {
 	for (*i = 0; *i < LEN(utfmask); ++(*i))
 		if (((unsigned char)c & utfmask[*i]) == utfbyte[*i])
@@ -521,8 +519,7 @@ utf8decodebyte(char c, size_t *i)
 	return 0;
 }
 
-size_t
-utf8decode(const char *c, Rune *u, size_t clen)
+size_t utf8decode(const char *c, Rune *u, size_t clen)
 {
 	size_t i, j, len, type;
 	Rune udecoded;
@@ -550,8 +547,7 @@ char utf8encodebyte(Rune u, size_t i) {
 	return utfbyte[i] | (u & ~utfmask[i]);
 }
 
-size_t
-utf8encode(Rune u, char *c)
+size_t utf8encode(Rune u, char *c)
 {
 	size_t len, i;
 
@@ -574,8 +570,7 @@ char base64dec_getc(const char **src) {
 	return **src ? *((*src)++) : '=';  /* emulate padding if string ends */
 }
 
-char *
-base64dec(const char *src)
+char *base64dec(const char *src)
 {
 	size_t in_len = strlen(src);
 	char *result, *dst;
@@ -628,8 +623,7 @@ void clipcopy(const Arg *dummy) {
 	}
 }
 
-ssize_t
-xwrite(int fd, const char *s, size_t len)
+ssize_t xwrite(int fd, const char *s, size_t len)
 {
 	size_t aux = len;
 	ssize_t r;
@@ -645,8 +639,7 @@ xwrite(int fd, const char *s, size_t len)
 	return aux;
 }
 
-void *
-xmalloc(size_t len)
+void *xmalloc(size_t len)
 {
 	void *p;
 
@@ -656,8 +649,7 @@ xmalloc(size_t len)
 	return p;
 }
 
-void *
-xrealloc(void *p, size_t len)
+void *xrealloc(void *p, size_t len)
 {
 	if ((p = realloc(p, len)) == NULL)
 		die("realloc: %s\n", strerror(errno));
@@ -665,8 +657,7 @@ xrealloc(void *p, size_t len)
 	return p;
 }
 
-char *
-xstrdup(const char *s)
+char *xstrdup(const char *s)
 {
 	char *p;
 
@@ -847,8 +838,7 @@ void selsnap(int *x, int *y, int direction) {
 	}
 }
 
-char *
-getsel(void)
+char *getsel(void)
 {
 	char *str, *ptr;
 	int y, bufsize, lastx, linelen;
@@ -1008,14 +998,12 @@ void stty(char **args) {
 		perror("Couldn't call stty");
 }
 
-size_t
-tbuflen(void)
+size_t tbuflen(void)
 {
 	return tbuf.len;
 }
 
-size_t
-tbufwrite(void)
+size_t tbufwrite(void)
 {
 	size_t lim = 256;
 	ssize_t r;
@@ -4782,10 +4770,7 @@ void run(void) {
 			case Expose:
 				redraw();
 				break;
-			case FocusIn:
-				focus(&ev);
-				break;
-			case FocusOut:
+			case FocusIn: case FocusOut:
 				focus(&ev);
 				break;
 			case MotionNotify:
