@@ -389,8 +389,8 @@ void xdrawline(Line, int, int, int);
 void xfinishdraw(void);
 void xloadcols(void);
 int xsetcolorname(int, const char *);
-void xseticontitle(char *);
 void xsettitle(char *);
+void xseticontitle(char *);
 int xgetcolor(int, unsigned char *, unsigned char *, unsigned char *);
 int xsetcursor(int);
 void xsetmode(int, unsigned int);
@@ -413,7 +413,6 @@ int ttynew(char *, const char *, char **);
 size_t ttyread(void);
 void ttyresize(int, int);
 void ttywrite(const char *, size_t, int);
-void resettitle(void);
 void selclear(void);
 void selinit(void);
 void selstart(int, int, int);
@@ -2360,7 +2359,7 @@ int eschandle(unsigned char ascii) {
 		break;
 	case 'c': /* RIS -- Reset to initial state */
 		treset();
-		resettitle();
+		xsettitle(NULL);
 		xloadcols();
 		xsetmode(0, MODE_HIDE);
 		break;
@@ -2655,10 +2654,6 @@ void tresize(int col, int row) {
 		tcursor(CURSOR_LOAD);
 	}
 	term.c = c;
-}
-
-void resettitle(void) {
-	xsettitle(NULL);
 }
 
 void drawregion(int x1, int y1, int x2, int y2) {
@@ -3571,7 +3566,7 @@ void xinit(int cols, int rows) {
 	XChangeProperty(xw.dpy, xw.win, xw.netwmpid, XA_CARDINAL, 32, PropModeReplace, (unsigned char *)&thispid, 1);
 
 	win.mode = MODE_NUMLOCK;
-	resettitle();
+	xsettitle(NULL);
 	xhints();
 	XMapWindow(xw.dpy, xw.win);
 	XSync(xw.dpy, False);
@@ -3896,6 +3891,7 @@ void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Glyph base, int len, int
 			int wy = winy + win.ch - dc.font.descent;
 
 #if UNDERCURL_STYLE == UNDERCURL_CURLY
+#error OK
 			// Draw waves
 			int narcs = charlen * 2 + 1;
 			XArc *arcs = xmalloc(sizeof(XArc) * narcs);
