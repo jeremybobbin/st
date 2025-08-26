@@ -2233,7 +2233,7 @@ void tstrsequence(unsigned char c) {
 	strescseq = (STREscape){
 		.buf = xrealloc(strescseq.buf, STR_BUF_SIZ),
 		.siz = STR_BUF_SIZ,
-		.type = c;
+		.type = c,
 	};
 	term.esc |= ESC_STR;
 }
