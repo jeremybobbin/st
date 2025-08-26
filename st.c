@@ -3258,10 +3258,6 @@ void xhints(void) {
 	XFree(sizeh);
 }
 
-void selclear_(XEvent *e) {
-	selclear();
-}
-
 void selrequest(XEvent *e) {
 	XSelectionRequestEvent *xsre;
 	XSelectionEvent xev;
@@ -3415,7 +3411,6 @@ void xloadalpha(void) {
 
 void xloadcols(void) {
 	static int loaded;
-	Color *cp;
 
 	if (!loaded) {
 		dc.collen = 1 + (defaultbg = MAX(LEN(colorname), 256));
@@ -3507,7 +3502,6 @@ void xinit(int cols, int rows) {
 	Window parent;
 	pid_t thispid = getpid();
 	XColor xmousefg, xmousebg;
-	XWindowAttributes attr;
 	XVisualInfo vis;
 
 	// Xresources
@@ -3777,10 +3771,10 @@ int xmakeglyphfontspecs(XftGlyphFontSpec *specs, const Glyph *glyphs, int len, i
 }
 
 static int isSlopeRising (int x, int iPoint, int waveWidth) {
-	//    .     .     .     .
-	//   / \   / \   / \   / \
-	//  /   \ /   \ /   \ /   \
-	// .     .     .     .     .
+	//    .     .     .     .    |
+	//   / \   / \   / \   / \   |
+	//  /   \ /   \ /   \ /   \  |
+	// .     .     .     .     . |
 
 	// Find absolute `x` of point
 	x += iPoint * (waveWidth/2);
@@ -3789,34 +3783,6 @@ static int isSlopeRising (int x, int iPoint, int waveWidth) {
 	int absSlope = x / ((float)waveWidth/2);
 
 	return (absSlope % 2);
-}
-
-static int getSlope (int x, int iPoint, int waveWidth) {
-	// Sizes: Caps are half width of slopes
-	//    1_2       1_2       1_2      1_2
-	//   /   \     /   \     /   \    /   \
-	//  /     \   /     \   /     \  /     \
-	// 0       3_0       3_0      3_0       3_
-	// <2->    <1>         <---6---->
-
-	// Find type of first point
-	int firstType;
-	x -= (x / waveWidth) * waveWidth;
-	if (x < (waveWidth * (2.f/6.f)))
-		firstType = UNDERCURL_SLOPE_ASCENDING;
-	else if (x < (waveWidth * (3.f/6.f)))
-		firstType = UNDERCURL_SLOPE_TOP_CAP;
-	else if (x < (waveWidth * (5.f/6.f)))
-		firstType = UNDERCURL_SLOPE_DESCENDING;
-	else
-		firstType = UNDERCURL_SLOPE_BOTTOM_CAP;
-
-	// Find type of given point
-	int pointType = (iPoint % 4);
-	pointType += firstType;
-	pointType %= 4;
-
-	return pointType;
 }
 
 void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Glyph base, int len, int x, int y) {
