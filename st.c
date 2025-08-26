@@ -401,7 +401,6 @@ int xstartdraw(void);
 void xximspot(int, int);
 void die(const char *, ...);
 void redraw(void);
-void tfulldirt(void);
 void draw(void);
 void printscreen(const Arg *);
 void printsel(const Arg *);
@@ -1125,10 +1124,6 @@ void tsetdirtattr(int attr) {
 	}
 }
 
-void tfulldirt(void) {
-	tsetdirt(0, term.row-1);
-}
-
 void tcursor(int mode) {
 	static TCursor c[2];
 	int alt = IS_SET(MODE_ALTSCREEN);
@@ -1179,7 +1174,7 @@ void tswapscreen(void) {
 	term.line = term.alt;
 	term.alt = tmp;
 	term.mode ^= MODE_ALTSCREEN;
-	tfulldirt();
+	tsetdirt(0, term.row-1);
 }
 
 void tscrolldown(int orig, int n) {
@@ -2059,7 +2054,7 @@ void strhandle(void) {
 			} else if (xsetcolorname(osc_table[j].idx, p)) {
 				fprintf(stderr, "erresc: invalid %s color: %s\n", osc_table[j].str, p);
 			} else {
-				tfulldirt();
+				tsetdirt(0, term.row-1);
 			}
 			return;
 		case 4: /* color set */
@@ -2083,7 +2078,7 @@ void strhandle(void) {
 				 * TODO if defaultbg color is changed, borders
 				 * are dirty
 				 */
-				tfulldirt();
+				tsetdirt(0, term.row-1);
 			}
 			return;
 		}
@@ -2724,7 +2719,7 @@ void draw(void) {
 }
 
 void redraw(void) {
-	tfulldirt();
+	tsetdirt(0, term.row-1);
 	draw();
 }
 
@@ -4479,7 +4474,7 @@ void focus(XEvent *ev) {
 		if (!focused) {
 			focused = 1;
 			xloadalpha();
-			tfulldirt();
+			tsetdirt(0, term.row-1);
 		}
 	} else {
 		if (xw.ime.xic)
@@ -4490,7 +4485,7 @@ void focus(XEvent *ev) {
 		if (focused) {
 			focused = 0;
 			xloadalpha();
-			tfulldirt();
+			tsetdirt(0, term.row-1);
 		}
 	}
 }
