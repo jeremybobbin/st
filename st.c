@@ -57,7 +57,6 @@
 #define XK_ANY_MOD    UINT_MAX
 #define XK_NO_MOD     0
 #define XK_SWITCH_MOD (1<<13|1<<14)
-#define IS_SET(flag)    ((win.mode & (flag)) != 0)
 #define RED(x)          (((x) & 0xff0000) >> 8)
 #define GREEN(x)        (((x) & 0x00ff00))
 #define BLUE(x)         (((x) & 0x0000ff) << 8)
@@ -676,7 +675,7 @@ void selstart(int col, int row, int snap) {
 	selclear();
 	sel.mode = SEL_EMPTY;
 	sel.type = SEL_REGULAR;
-	sel.alt = IS_SET(MODE_ALTSCREEN);
+	sel.alt = (term.mode&(MODE_ALTSCREEN)) != 0;
 	sel.snap = snap;
 	sel.oe.x = sel.ob.x = col;
 	sel.oe.y = sel.ob.y = row;
@@ -742,7 +741,7 @@ void selnormalize(void) {
 
 int selected(int x, int y) {
 	if (sel.mode == SEL_EMPTY || sel.ob.x == -1 ||
-			sel.alt != IS_SET(MODE_ALTSCREEN))
+			sel.alt != (term.mode&(MODE_ALTSCREEN)))
 		return 0;
 
 	if (sel.type == SEL_RECTANGULAR)
@@ -1039,10 +1038,10 @@ size_t ttyread(void) {
 void ttywrite(const char *s, size_t n, int may_echo) {
 	const char *next;
 
-	if (may_echo && IS_SET(MODE_ECHO))
+	if (may_echo && (term.mode&(MODE_ECHO)))
 		twrite(s, n, 1);
 
-	if (!IS_SET(MODE_CRLF)) {
+	if (!(term.mode&(MODE_CRLF))) {
 		ttywriteraw(s, n);
 		return;
 	}
@@ -1126,7 +1125,7 @@ void tsetdirtattr(int attr) {
 
 void tcursor(int mode) {
 	static TCursor c[2];
-	int alt = IS_SET(MODE_ALTSCREEN);
+	int alt = (term.mode&(MODE_ALTSCREEN)) != 0;
 
 	if (mode == CURSOR_SAVE) {
 		c[alt] = term.c;
@@ -1214,7 +1213,7 @@ void tscrollup(int orig, int n) {
 }
 
 void selscroll(int orig, int n) {
-	if (sel.ob.x == -1 || sel.alt != IS_SET(MODE_ALTSCREEN))
+	if (sel.ob.x == -1 || sel.alt != (term.mode&(MODE_ALTSCREEN)))
 		return;
 
 	if (BETWEEN(sel.nb.y, orig, term.bot) != BETWEEN(sel.ne.y, orig, term.bot)) {
@@ -1689,7 +1688,7 @@ void tsetmode(int priv, int set, const int *args, int narg) {
 			case 1047:
 				if (!allowaltscreen)
 					break;
-				alt = IS_SET(MODE_ALTSCREEN);
+				alt = (term.mode&(MODE_ALTSCREEN));
 				if (alt) {
 					tclearregion(0, 0, term.col-1, term.row-1);
 				}
@@ -2232,7 +2231,7 @@ void tcontrolcode(unsigned char ascii) {
 	case '\v':   /* VT */
 	case '\n':   /* LF */
 		/* go to first col if the mode is set */
-		tnewline(IS_SET(MODE_CRLF));
+		tnewline((term.mode&(MODE_CRLF)));
 		return;
 	case '\a':   /* BEL */
 		if (term.esc & ESC_STR_END) {
@@ -2404,7 +2403,7 @@ void tputc(Rune u) {
 	Glyph *gp;
 
 	control = ISCONTROL(u);
-	if (u < 127 || !IS_SET(MODE_UTF8)) {
+	if (u < 127 || !(term.mode&(MODE_UTF8))) {
 		c[0] = u;
 		width = len = 1;
 	} else {
@@ -2413,7 +2412,7 @@ void tputc(Rune u) {
 			width = 1;
 	}
 
-	if (IS_SET(MODE_PRINT))
+	if ((term.mode&(MODE_PRINT)))
 		tprinter(c, len);
 
 	/*
@@ -2463,7 +2462,7 @@ check_control_code:
 	 */
 	if (control) {
 		/* in UTF-8 mode ignore handling C1 control characters */
-		if (IS_SET(MODE_UTF8) && ISCONTROLC1(u))
+		if ((term.mode&(MODE_UTF8)) && ISCONTROLC1(u))
 			return;
 		tcontrolcode(u);
 		/*
@@ -2518,19 +2517,19 @@ check_control_code:
 		selclear();
 
 	gp = &term.line[term.c.y][term.c.x];
-	if (IS_SET(MODE_WRAP) && (term.c.state & CURSOR_WRAPNEXT)) {
+	if ((term.mode&(MODE_WRAP)) && (term.c.state & CURSOR_WRAPNEXT)) {
 		gp->mode |= ATTR_WRAP;
 		tnewline(1);
 		gp = &term.line[term.c.y][term.c.x];
 	}
 
-	if (IS_SET(MODE_INSERT) && term.c.x+width < term.col) {
+	if ((term.mode&(MODE_INSERT)) && term.c.x+width < term.col) {
 		memmove(gp+width, gp, (term.col - term.c.x - width) * sizeof(Glyph));
 		gp->mode &= ~ATTR_WIDE;
 	}
 
 	if (term.c.x+width > term.col) {
-		if (IS_SET(MODE_WRAP))
+		if ((term.mode&(MODE_WRAP)))
 			tnewline(1);
 		else
 			tmoveto(term.col - width, term.c.y);
@@ -2564,7 +2563,7 @@ int twrite(const char *buf, int buflen, int show_ctrl) {
 	int n;
 
 	for (n = 0; n < buflen; n += charsize) {
-		if (IS_SET(MODE_UTF8)) {
+		if ((term.mode&(MODE_UTF8))) {
 			/* process a complete utf8 char */
 			charsize = utf8decode(buf + n, &u, buflen - n);
 			if (charsize == 0)
@@ -2949,10 +2948,10 @@ void mousereport(XEvent *e) {
 	if (e->type == MotionNotify) {
 		if (x == ox && y == oy)
 			return;
-		if (!IS_SET(MODE_MOUSEMOTION) && !IS_SET(MODE_MOUSEMANY))
+		if (!(win.mode&(MODE_MOUSEMOTION)) && !(win.mode&(MODE_MOUSEMANY)))
 			return;
 		/* MODE_MOUSEMOTION: no reporting if no button is pressed */
-		if (IS_SET(MODE_MOUSEMOTION) && buttons == 0)
+		if ((win.mode&(MODE_MOUSEMOTION)) && buttons == 0)
 			return;
 		/* Set btn to lowest-numbered pressed button, or 12 if no
 		 * buttons are pressed. */
@@ -2966,7 +2965,7 @@ void mousereport(XEvent *e) {
 			return;
 		if (e->type == ButtonRelease) {
 			/* MODE_MOUSEX10: no button release reporting */
-			if (IS_SET(MODE_MOUSEX10))
+			if ((win.mode&(MODE_MOUSEX10)))
 				return;
 			/* Don't send release events for the scroll wheel */
 			if (btn == 4 || btn == 5)
@@ -2980,7 +2979,7 @@ void mousereport(XEvent *e) {
 
 	/* Encode btn into code. If no button is pressed for a motion event in
 	 * MODE_MOUSEMANY, then encode it as a release. */
-	if ((!IS_SET(MODE_MOUSESGR) && e->type == ButtonRelease) || btn == 12)
+	if ((!(win.mode&(MODE_MOUSESGR)) && e->type == ButtonRelease) || btn == 12)
 		code += 3;
 	else if (btn >= 8)
 		code += 128 + btn - 8;
@@ -2989,13 +2988,13 @@ void mousereport(XEvent *e) {
 	else
 		code += btn - 1;
 
-	if (!IS_SET(MODE_MOUSEX10)) {
+	if (!(win.mode&(MODE_MOUSEX10))) {
 		code += ((state & ShiftMask  ) ?  4 : 0)
 		      + ((state & Mod1Mask   ) ?  8 : 0) /* meta key: alt */
 		      + ((state & ControlMask) ? 16 : 0);
 	}
 
-	if (IS_SET(MODE_MOUSESGR)) {
+	if ((win.mode&(MODE_MOUSESGR))) {
 		len = snprintf(buf, sizeof(buf), "\033[<%d;%d;%d%c", code, x+1, y+1, e->type == ButtonRelease ? 'm' : 'M');
 	} else if (x < 223 && y < 223) {
 		len = snprintf(buf, sizeof(buf), "\033[M%c%c%c", 32+code, 32+x+1, 32+y+1);
@@ -3042,7 +3041,7 @@ void bpress(XEvent *e) {
 	if (1 <= btn && btn <= 11)
 		buttons |= 1 << (btn-1);
 
-	if (IS_SET(MODE_MOUSE) && !(e->xbutton.state & forcemousemod)) {
+	if ((win.mode&(MODE_MOUSE)) && !(e->xbutton.state & forcemousemod)) {
 		mousereport(e);
 		return;
 	}
@@ -3133,10 +3132,10 @@ void selnotify(XEvent *e) {
 			*repl++ = '\r';
 		}
 
-		if (IS_SET(MODE_BRCKTPASTE) && ofs == 0)
+		if ((win.mode&(MODE_BRCKTPASTE)) && ofs == 0)
 			ttywrite("\033[200~", 6, 0);
 		ttywrite((char *)data, nitems * format / 8, 1);
-		if (IS_SET(MODE_BRCKTPASTE) && rem == 0)
+		if ((win.mode&(MODE_BRCKTPASTE)) && rem == 0)
 			ttywrite("\033[201~", 6, 0);
 		XFree(data);
 		/* number of 32-bit chunks returned */
@@ -3276,7 +3275,7 @@ void brelease(XEvent *e) {
 	if (1 <= btn && btn <= 11)
 		buttons &= ~(1 << (btn-1));
 
-	if (IS_SET(MODE_MOUSE) && !(e->xbutton.state & forcemousemod)) {
+	if ((win.mode&(MODE_MOUSE)) && !(e->xbutton.state & forcemousemod)) {
 		mousereport(e);
 		return;
 	}
@@ -3306,7 +3305,7 @@ void cresize(int width, int height) {
 }
 
 void xclear(int x1, int y1, int x2, int y2) {
-	XftDrawRect(xw.draw, &dc.col[IS_SET(MODE_REVERSE)? defaultfg : defaultbg], x1, y1, x2-x1, y2-y1);
+	XftDrawRect(xw.draw, &dc.col[(win.mode&(MODE_REVERSE))? defaultfg : defaultbg], x1, y1, x2-x1, y2-y1);
 }
 
 void xresize(int col, int row) {
@@ -3778,7 +3777,7 @@ void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Glyph base, int len, int
 	if ((base.mode & ATTR_BOLD_FAINT) == ATTR_BOLD && BETWEEN(base.fg, 0, 7))
 		fg = &dc.col[base.fg + 8];
 
-	if (IS_SET(MODE_REVERSE)) {
+	if ((win.mode&(MODE_REVERSE))) {
 		if (fg == &dc.col[defaultfg]) {
 			fg = &dc.col[defaultbg];
 		} else {
@@ -4231,7 +4230,7 @@ void xdrawcursor(int cx, int cy, Glyph g, int ox, int oy, Glyph og) {
 		og.mode ^= ATTR_REVERSE;
 	xdrawglyph(og, ox, oy);
 
-	if (IS_SET(MODE_HIDE))
+	if ((win.mode&(MODE_HIDE)))
 		return;
 
 	/*
@@ -4239,7 +4238,7 @@ void xdrawcursor(int cx, int cy, Glyph g, int ox, int oy, Glyph og) {
 	 */
 	g.mode &= ATTR_BOLD|ATTR_ITALIC|ATTR_UNDERLINE|ATTR_STRUCK|ATTR_WIDE;
 
-	if (IS_SET(MODE_REVERSE)) {
+	if ((win.mode&(MODE_REVERSE))) {
 		g.mode |= ATTR_REVERSE;
 		g.bg = defaultfg;
 		if (selected(cx, cy)) {
@@ -4261,18 +4260,18 @@ void xdrawcursor(int cx, int cy, Glyph g, int ox, int oy, Glyph og) {
 	}
 
 	/* draw the new one */
-	if (IS_SET(MODE_FOCUSED)) {
+	if ((win.mode&(MODE_FOCUSED))) {
 		switch (win.cursor) {
 		case 0: /* Blinking Block */
 		case 1: /* Blinking Block (Default) */
-			if (IS_SET(MODE_BLINK))
+			if ((win.mode&(MODE_BLINK)))
 				break;
 			/* FALLTHROUGH */
 		case 2: /* Steady Block */
 			xdrawglyph(g, cx, cy);
 			break;
 		case 3: /* Blinking Underline */
-			if (IS_SET(MODE_BLINK))
+			if ((win.mode&(MODE_BLINK)))
 				break;
 			/* FALLTHROUGH */
 		case 4: /* Steady Underline */
@@ -4283,7 +4282,7 @@ void xdrawcursor(int cx, int cy, Glyph g, int ox, int oy, Glyph og) {
 					win.cw, cursorthickness);
 			break;
 		case 5: /* Blinking bar */
-			if (IS_SET(MODE_BLINK))
+			if ((win.mode&(MODE_BLINK)))
 				break;
 			/* FALLTHROUGH */
 		case 6: /* Steady bar */
@@ -4293,7 +4292,7 @@ void xdrawcursor(int cx, int cy, Glyph g, int ox, int oy, Glyph og) {
 					cursorthickness, win.ch);
 			break;
 		case 7: /* Blinking Snowman */
-			if (IS_SET(MODE_BLINK))
+			if ((win.mode&(MODE_BLINK)))
 				break;
 			/* FALLTHROUGH */
 		case 8: /* Steady Snowman */
@@ -4359,7 +4358,7 @@ void xsettitle(char *p) {
 }
 
 int xstartdraw(void) {
-	return IS_SET(MODE_VISIBLE);
+	return (win.mode&(MODE_VISIBLE));
 }
 
 void xdrawline(Line line, int x1, int y1, int x2) {
@@ -4395,7 +4394,7 @@ void xfinishdraw(void) {
 	XCopyArea(xw.dpy, xw.buf, xw.win, dc.gc, 0, 0, win.w,
 			win.h, 0, 0);
 	XSetForeground(xw.dpy, dc.gc,
-			dc.col[IS_SET(MODE_REVERSE)?
+			dc.col[(win.mode&(MODE_REVERSE))?
 				defaultfg : defaultbg].pixel);
 }
 
@@ -4440,7 +4439,7 @@ void xseturgency(int add) {
 }
 
 void xbell(void) {
-	if (!(IS_SET(MODE_FOCUSED)))
+	if (!((win.mode&(MODE_FOCUSED))))
 		xseturgency(1);
 	if (bellvolume)
 		XkbBell(xw.dpy, xw.win, bellvolume, (Atom)NULL);
@@ -4457,7 +4456,7 @@ void focus(XEvent *ev) {
 			XSetICFocus(xw.ime.xic);
 		win.mode |= MODE_FOCUSED;
 		xseturgency(0);
-		if (IS_SET(MODE_FOCUS))
+		if ((win.mode&(MODE_FOCUS)))
 			ttywrite("\033[I", 3, 0);
 		if (!focused) {
 			focused = 1;
@@ -4468,7 +4467,7 @@ void focus(XEvent *ev) {
 		if (xw.ime.xic)
 			XUnsetICFocus(xw.ime.xic);
 		win.mode &= ~MODE_FOCUSED;
-		if (IS_SET(MODE_FOCUS))
+		if ((win.mode&(MODE_FOCUS)))
 			ttywrite("\033[O", 3, 0);
 		if (focused) {
 			focused = 0;
@@ -4500,12 +4499,12 @@ kmap(KeySym k, unsigned int state) {
 		if (!match(kp->mask, state))
 			continue;
 
-		if (IS_SET(MODE_APPKEYPAD) ? kp->appkey < 0 : kp->appkey > 0)
+		if ((win.mode&(MODE_APPKEYPAD)) ? kp->appkey < 0 : kp->appkey > 0)
 			continue;
-		if (IS_SET(MODE_NUMLOCK) && kp->appkey == 2)
+		if ((win.mode&(MODE_NUMLOCK)) && kp->appkey == 2)
 			continue;
 
-		if (IS_SET(MODE_APPCURSOR) ? kp->appcursor < 0 : kp->appcursor > 0)
+		if ((win.mode&(MODE_APPCURSOR)) ? kp->appcursor < 0 : kp->appcursor > 0)
 			continue;
 
 		return kp->s;
@@ -4523,7 +4522,7 @@ void kpress(XEvent *ev) {
 	Status status;
 	Shortcut *bp;
 
-	if (IS_SET(MODE_KBDLOCK))
+	if ((win.mode&(MODE_KBDLOCK)))
 		return;
 
 	if (xw.ime.xic) {
@@ -4551,7 +4550,7 @@ void kpress(XEvent *ev) {
 	if (len == 0)
 		return;
 	if (len == 1 && e->state & Mod1Mask) {
-		if (IS_SET(MODE_8BIT)) {
+		if ((win.mode&(MODE_8BIT))) {
 			if (*buf < 0177) {
 				c = *buf | 0x80;
 				len = utf8encode(c, buf);
@@ -4647,7 +4646,7 @@ void run(void) {
 				focus(&ev);
 				break;
 			case MotionNotify:
-				if (IS_SET(MODE_MOUSE) && !(ev.xbutton.state & forcemousemod)) {
+				if ((win.mode&(MODE_MOUSE)) && !(ev.xbutton.state & forcemousemod)) {
 					mousereport(&ev);
 				} else {
 					mousesel(&ev, 0);
