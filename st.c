@@ -546,9 +546,7 @@ utf8decode(const char *c, Rune *u, size_t clen)
 	return len;
 }
 
-char
-utf8encodebyte(Rune u, size_t i)
-{
+char utf8encodebyte(Rune u, size_t i) {
 	return utfbyte[i] | (u & ~utfmask[i]);
 }
 
@@ -570,9 +568,7 @@ utf8encode(Rune u, char *c)
 	return len;
 }
 
-char
-base64dec_getc(const char **src)
-{
+char base64dec_getc(const char **src) {
 	while (**src && !isprint((unsigned char)**src))
 		(*src)++;
 	return **src ? *((*src)++) : '=';  /* emulate padding if string ends */
@@ -619,9 +615,7 @@ base64dec(const char *src)
 	return result;
 }
 
-void
-clipcopy(const Arg *dummy)
-{
+void clipcopy(const Arg *dummy) {
 	Atom clipboard;
 
 	free(xsel.clipboard);
@@ -682,17 +676,13 @@ xstrdup(const char *s)
 	return p;
 }
 
-void
-selinit(void)
-{
+void selinit(void) {
 	sel.mode = SEL_IDLE;
 	sel.snap = 0;
 	sel.ob.x = -1;
 }
 
-int
-tlinelen(int y)
-{
+int tlinelen(int y) {
 	int i = term.col;
 
 	if (term.line[y][i - 1].mode & ATTR_WRAP)
@@ -704,9 +694,7 @@ tlinelen(int y)
 	return i;
 }
 
-void
-selstart(int col, int row, int snap)
-{
+void selstart(int col, int row, int snap) {
 	selclear();
 	sel.mode = SEL_EMPTY;
 	sel.type = SEL_REGULAR;
@@ -721,9 +709,7 @@ selstart(int col, int row, int snap)
 	tsetdirt(sel.nb.y, sel.ne.y);
 }
 
-void
-selextend(int col, int row, int type, int done)
-{
+void selextend(int col, int row, int type, int done) {
 	int oldey, oldex, oldsby, oldsey, oldtype;
 
 	if (sel.mode == SEL_IDLE)
@@ -750,9 +736,7 @@ selextend(int col, int row, int type, int done)
 	sel.mode = done ? SEL_IDLE : SEL_READY;
 }
 
-void
-selnormalize(void)
-{
+void selnormalize(void) {
 	int i;
 
 	if (sel.type == SEL_REGULAR && sel.ob.y != sel.oe.y) {
@@ -778,9 +762,7 @@ selnormalize(void)
 		sel.ne.x = term.col - 1;
 }
 
-int
-selected(int x, int y)
-{
+int selected(int x, int y) {
 	if (sel.mode == SEL_EMPTY || sel.ob.x == -1 ||
 			sel.alt != IS_SET(MODE_ALTSCREEN))
 		return 0;
@@ -794,9 +776,7 @@ selected(int x, int y)
 	    && (y != sel.ne.y || x <= sel.ne.x);
 }
 
-void
-selsnap(int *x, int *y, int direction)
-{
+void selsnap(int *x, int *y, int direction) {
 	int newx, newy, xt, yt;
 	int delim, prevdelim;
 	const Glyph *gp, *prevgp;
@@ -922,9 +902,7 @@ getsel(void)
 	return str;
 }
 
-void
-selclear(void)
-{
+void selclear(void) {
 	if (sel.ob.x == -1)
 		return;
 	sel.mode = SEL_IDLE;
@@ -932,9 +910,7 @@ selclear(void)
 	tsetdirt(sel.nb.y, sel.ne.y);
 }
 
-void
-die(const char *errstr, ...)
-{
+void die(const char *errstr, ...) {
 	va_list ap;
 
 	va_start(ap, errstr);
@@ -943,9 +919,7 @@ die(const char *errstr, ...)
 	exit(1);
 }
 
-void
-execsh(char *cmd, char **args)
-{
+void execsh(char *cmd, char **args) {
 	char *sh, *prog, *arg;
 	const struct passwd *pw;
 
@@ -995,9 +969,7 @@ execsh(char *cmd, char **args)
 	_exit(1);
 }
 
-void
-sigchld(int a)
-{
+void sigchld(int a) {
 	int stat;
 	pid_t p;
 
@@ -1014,9 +986,7 @@ sigchld(int a)
 	_exit(0);
 }
 
-void
-stty(char **args)
-{
+void stty(char **args) {
 	char cmd[_POSIX_ARG_MAX], **p, *q, *s;
 	size_t n, siz;
 
@@ -1062,9 +1032,7 @@ tbufwrite(void)
 	return r;
 }
 
-int
-ttynew(const char *line, char *cmd, const char *out, char **args)
-{
+int ttynew(const char *line, char *cmd, const char *out, char **args) {
 	int m, s;
 
 	if (out) {
@@ -1148,9 +1116,7 @@ ttyread(void)
 	}
 }
 
-void
-ttywrite(const char *s, size_t n, int may_echo)
-{
+void ttywrite(const char *s, size_t n, int may_echo) {
 	const char *next;
 
 	if (may_echo && IS_SET(MODE_ECHO))
@@ -1176,9 +1142,7 @@ ttywrite(const char *s, size_t n, int may_echo)
 	}
 }
 
-void
-ttywriteraw(const char *s, size_t n)
-{
+void ttywriteraw(const char *s, size_t n) {
 	if (tbuf.siz - tbuf.len < n) {
 		tbuf.siz = tbuf.siz ? tbuf.siz : 256;
 		while (tbuf.siz - tbuf.len < n)
@@ -1193,9 +1157,7 @@ ttywriteraw(const char *s, size_t n)
 
 }
 
-void
-ttyresize(int tw, int th)
-{
+void ttyresize(int tw, int th) {
 	struct winsize w;
 
 	w.ws_row = term.row;
@@ -1206,16 +1168,12 @@ ttyresize(int tw, int th)
 		fprintf(stderr, "Couldn't set window size: %s\n", strerror(errno));
 }
 
-void
-ttyhangup(void)
-{
+void ttyhangup(void) {
 	/* Send SIGHUP to shell */
 	kill(pid, SIGHUP);
 }
 
-int
-tattrset(int attr)
-{
+int tattrset(int attr) {
 	int i, j;
 
 	for (i = 0; i < term.row-1; i++) {
@@ -1228,9 +1186,7 @@ tattrset(int attr)
 	return 0;
 }
 
-void
-tsetdirt(int top, int bot)
-{
+void tsetdirt(int top, int bot) {
 	int i;
 
 	LIMIT(top, 0, term.row-1);
@@ -1240,9 +1196,7 @@ tsetdirt(int top, int bot)
 		term.dirty[i] = 1;
 }
 
-void
-tsetdirtattr(int attr)
-{
+void tsetdirtattr(int attr) {
 	int i, j;
 
 	for (i = 0; i < term.row-1; i++) {
@@ -1255,15 +1209,11 @@ tsetdirtattr(int attr)
 	}
 }
 
-void
-tfulldirt(void)
-{
+void tfulldirt(void) {
 	tsetdirt(0, term.row-1);
 }
 
-void
-tcursor(int mode)
-{
+void tcursor(int mode) {
 	static TCursor c[2];
 	int alt = IS_SET(MODE_ALTSCREEN);
 
@@ -1275,9 +1225,7 @@ tcursor(int mode)
 	}
 }
 
-void
-treset(void)
-{
+void treset(void) {
 	unsigned int i;
 
 	term.c = (TCursor){{
@@ -1303,17 +1251,13 @@ treset(void)
 	}
 }
 
-void
-tnew(int col, int row)
-{
+void tnew(int col, int row) {
 	term = (Term){ .c = { .attr = { .fg = defaultfg, .bg = defaultbg } } };
 	tresize(col, row);
 	treset();
 }
 
-void
-tswapscreen(void)
-{
+void tswapscreen(void) {
 	Line *tmp = term.line;
 
 	term.line = term.alt;
@@ -1322,9 +1266,7 @@ tswapscreen(void)
 	tfulldirt();
 }
 
-void
-tscrolldown(int orig, int n)
-{
+void tscrolldown(int orig, int n) {
 	int i;
 	Line temp;
 
@@ -1342,9 +1284,7 @@ tscrolldown(int orig, int n)
 	selscroll(orig, n);
 }
 
-void
-tscrollup(int orig, int n)
-{
+void tscrollup(int orig, int n) {
 	int i;
 	Line temp;
 
@@ -1362,9 +1302,7 @@ tscrollup(int orig, int n)
 	selscroll(orig, -n);
 }
 
-void
-selscroll(int orig, int n)
-{
+void selscroll(int orig, int n) {
 	if (sel.ob.x == -1 || sel.alt != IS_SET(MODE_ALTSCREEN))
 		return;
 
@@ -1382,9 +1320,7 @@ selscroll(int orig, int n)
 	}
 }
 
-void
-tnewline(int first_col)
-{
+void tnewline(int first_col) {
 	int y = term.c.y;
 
 	if (y == term.bot) {
@@ -1395,9 +1331,7 @@ tnewline(int first_col)
 	tmoveto(first_col ? 0 : term.c.x, y);
 }
 
-void
-readcolonargs(char **p, int cursor, int params[][CAR_PER_ARG])
-{
+void readcolonargs(char **p, int cursor, int params[][CAR_PER_ARG]) {
 	int i = 0;
 	for (; i < CAR_PER_ARG; i++)
 		params[cursor][i] = -1;
@@ -1417,9 +1351,7 @@ readcolonargs(char **p, int cursor, int params[][CAR_PER_ARG])
 	}
 }
 
-void
-csidump(void)
-{
+void csidump(void) {
 	size_t i;
 	unsigned int c;
 
@@ -1441,15 +1373,11 @@ csidump(void)
 	putc('\n', stderr);
 }
 
-void
-csireset(void)
-{
+void csireset(void) {
 	memset(&csiescseq, 0, sizeof(csiescseq));
 }
 
-void
-csiparse(void)
-{
+void csiparse(void) {
 	char *p = csiescseq.buf, *np;
 	long int v;
 	int sep = ';'; /* colon or semi-colon, but not both */
@@ -1482,15 +1410,11 @@ csiparse(void)
 }
 
 /* for absolute user moves, when decom is set */
-void
-tmoveato(int x, int y)
-{
+void tmoveato(int x, int y) {
 	tmoveto(x, y + ((term.c.state & CURSOR_ORIGIN) ? term.top: 0));
 }
 
-void
-tmoveto(int x, int y)
-{
+void tmoveto(int x, int y) {
 	int miny, maxy;
 
 	if (term.c.state & CURSOR_ORIGIN) {
@@ -1505,9 +1429,7 @@ tmoveto(int x, int y)
 	term.c.y = LIMIT(y, miny, maxy);
 }
 
-void
-tsetchar(Rune u, const Glyph *attr, int x, int y)
-{
+void tsetchar(Rune u, const Glyph *attr, int x, int y) {
 	static const char *vt100_0[62] = { /* 0x41 - 0x7e */
 		"↑", "↓", "→", "←", "█", "▚", "☃", /* A - G */
 		0, 0, 0, 0, 0, 0, 0, 0, /* H - O */
@@ -1541,9 +1463,7 @@ tsetchar(Rune u, const Glyph *attr, int x, int y)
 	term.line[y][x].u = u;
 }
 
-void
-tclearregion(int x1, int y1, int x2, int y2)
-{
+void tclearregion(int x1, int y1, int x2, int y2) {
 	int x, y, temp;
 	Glyph *gp;
 
@@ -1571,9 +1491,7 @@ tclearregion(int x1, int y1, int x2, int y2)
 	}
 }
 
-void
-tdeletechar(int n)
-{
+void tdeletechar(int n) {
 	int dst, src, size;
 	Glyph *line;
 
@@ -1588,9 +1506,7 @@ tdeletechar(int n)
 	tclearregion(term.col-n, term.c.y, term.col-1, term.c.y);
 }
 
-void
-tinsertblank(int n)
-{
+void tinsertblank(int n) {
 	int dst, src, size;
 	Glyph *line;
 
@@ -1605,23 +1521,17 @@ tinsertblank(int n)
 	tclearregion(src, term.c.y, dst - 1, term.c.y);
 }
 
-void
-tinsertblankline(int n)
-{
+void tinsertblankline(int n) {
 	if (BETWEEN(term.c.y, term.top, term.bot))
 		tscrolldown(term.c.y, n);
 }
 
-void
-tdeleteline(int n)
-{
+void tdeleteline(int n) {
 	if (BETWEEN(term.c.y, term.top, term.bot))
 		tscrollup(term.c.y, n);
 }
 
-int
-tdefcolor(const int *attr, int *npar, int l)
-{
+int tdefcolor(const int *attr, int *npar, int l) {
 	int idx = -1;
 	unsigned int r, g, b;
 
@@ -1664,9 +1574,7 @@ tdefcolor(const int *attr, int *npar, int l)
 	return idx;
 }
 
-void
-tsetattr(const int *attr, int l)
-{
+void tsetattr(const int *attr, int l) {
 	int i, idx;
 
 	for (i = 0; i < l; i++) {
@@ -1786,9 +1694,7 @@ tsetattr(const int *attr, int l)
 	}
 }
 
-void
-tsetscroll(int t, int b)
-{
+void tsetscroll(int t, int b) {
 	int temp;
 
 	LIMIT(t, 0, term.row-1);
@@ -1802,9 +1708,7 @@ tsetscroll(int t, int b)
 	term.bot = b;
 }
 
-void
-tsetmode(int priv, int set, const int *args, int narg)
-{
+void tsetmode(int priv, int set, const int *args, int narg) {
 	int alt; const int *lim;
 
 	for (lim = args + narg; args < lim; ++args) {
@@ -1927,9 +1831,7 @@ tsetmode(int priv, int set, const int *args, int narg)
 	}
 }
 
-void
-csihandle(void)
-{
+void csihandle(void) {
 	char buf[40];
 	int len;
 
@@ -2143,9 +2045,7 @@ csihandle(void)
 	}
 }
 
-void
-osc_color_response(int num, int index, int is_osc4)
-{
+void osc_color_response(int num, int index, int is_osc4) {
 	int n;
 	char buf[32];
 	unsigned char r, g, b;
@@ -2163,9 +2063,7 @@ osc_color_response(int num, int index, int is_osc4)
 	}
 }
 
-void
-strdump(void)
-{
+void strdump(void) {
 	size_t i;
 	unsigned int c;
 
@@ -2190,9 +2088,7 @@ strdump(void)
 	fprintf(stderr, "ESC\\\n");
 }
 
-void
-strhandle(void)
-{
+void strhandle(void) {
 	char *p = NULL, *dec;
 	int j, narg, par;
 	const struct { int idx; char *str; } osc_table[] = {
@@ -2289,9 +2185,7 @@ strhandle(void)
 	strdump();
 }
 
-void
-strparse(void)
-{
+void strparse(void) {
 	int c;
 	char *p = strescseq.buf;
 
@@ -2311,25 +2205,19 @@ strparse(void)
 	}
 }
 
-void
-strreset(void)
-{
+void strreset(void) {
 	strescseq = (STREscape){
 		.buf = xrealloc(strescseq.buf, STR_BUF_SIZ),
 		.siz = STR_BUF_SIZ,
 	};
 }
 
-void
-sendbreak(const Arg *arg)
-{
+void sendbreak(const Arg *arg) {
 	if (tcsendbreak(cmdfd, 0))
 		perror("Error sending break");
 }
 
-void
-tprinter(char *s, size_t len)
-{
+void tprinter(char *s, size_t len) {
 	if (iofd != -1 && xwrite(iofd, s, len) < 0) {
 		perror("Error writing to output file");
 		close(iofd);
@@ -2337,27 +2225,19 @@ tprinter(char *s, size_t len)
 	}
 }
 
-void
-toggleprinter(const Arg *arg)
-{
+void toggleprinter(const Arg *arg) {
 	term.mode ^= MODE_PRINT;
 }
 
-void
-printscreen(const Arg *arg)
-{
+void printscreen(const Arg *arg) {
 	tdump();
 }
 
-void
-printsel(const Arg *arg)
-{
+void printsel(const Arg *arg) {
 	tdumpsel();
 }
 
-void
-tdumpsel(void)
-{
+void tdumpsel(void) {
 	char *ptr;
 
 	if ((ptr = getsel())) {
@@ -2366,9 +2246,7 @@ tdumpsel(void)
 	}
 }
 
-void
-tdumpline(int n)
-{
+void tdumpline(int n) {
 	char buf[UTF_SIZ];
 	const Glyph *bp, *end;
 
@@ -2381,18 +2259,14 @@ tdumpline(int n)
 	tprinter("\n", 1);
 }
 
-void
-tdump(void)
-{
+void tdump(void) {
 	int i;
 
 	for (i = 0; i < term.row; ++i)
 		tdumpline(i);
 }
 
-void
-tputtab(int n)
-{
+void tputtab(int n) {
 	unsigned int x = term.c.x;
 
 	if (n > 0) {
@@ -2407,18 +2281,14 @@ tputtab(int n)
 	term.c.x = LIMIT(x, 0, term.col-1);
 }
 
-void
-tdefutf8(char ascii)
-{
+void tdefutf8(char ascii) {
 	if (ascii == 'G')
 		term.mode |= MODE_UTF8;
 	else if (ascii == '@')
 		term.mode &= ~MODE_UTF8;
 }
 
-void
-tdeftran(char ascii)
-{
+void tdeftran(char ascii) {
 	static char cs[] = "0B";
 	static int vcs[] = {CS_GRAPHIC0, CS_USA};
 	char *p;
@@ -2430,9 +2300,7 @@ tdeftran(char ascii)
 	}
 }
 
-void
-tdectest(char c)
-{
+void tdectest(char c) {
 	int x, y;
 
 	if (c == '8') { /* DEC screen alignment test. */
@@ -2443,9 +2311,7 @@ tdectest(char c)
 	}
 }
 
-void
-tstrsequence(unsigned char c)
-{
+void tstrsequence(unsigned char c) {
 	switch (c) {
 	case 0x90:   /* DCS -- Device Control String */
 		c = 'P';
@@ -2465,9 +2331,7 @@ tstrsequence(unsigned char c)
 	term.esc |= ESC_STR;
 }
 
-void
-tcontrolcode(unsigned char ascii)
-{
+void tcontrolcode(unsigned char ascii) {
 	switch (ascii) {
 	case '\t':   /* HT */
 		tputtab(1);
@@ -2566,9 +2430,7 @@ tcontrolcode(unsigned char ascii)
  * returns 1 when the sequence is finished and it hasn't to read
  * more characters for this sequence, otherwise 0
  */
-int
-eschandle(unsigned char ascii)
-{
+int eschandle(unsigned char ascii) {
 	switch (ascii) {
 	case '[':
 		term.esc |= ESC_CSI;
@@ -2649,9 +2511,7 @@ eschandle(unsigned char ascii)
 	return 1;
 }
 
-void
-tputc(Rune u)
-{
+void tputc(Rune u) {
 	char c[UTF_SIZ];
 	int control;
 	int width, len;
@@ -2799,9 +2659,7 @@ check_control_code:
 	}
 }
 
-int
-twrite(const char *buf, int buflen, int show_ctrl)
-{
+int twrite(const char *buf, int buflen, int show_ctrl) {
 	int charsize;
 	Rune u;
 	int n;
@@ -2831,9 +2689,7 @@ twrite(const char *buf, int buflen, int show_ctrl)
 	return n;
 }
 
-void
-tresize(int col, int row)
-{
+void tresize(int col, int row) {
 	int i;
 	int minrow = MIN(row, term.row);
 	int mincol = MIN(col, term.col);
@@ -2912,15 +2768,11 @@ tresize(int col, int row)
 	term.c = c;
 }
 
-void
-resettitle(void)
-{
+void resettitle(void) {
 	xsettitle(NULL);
 }
 
-void
-drawregion(int x1, int y1, int x2, int y2)
-{
+void drawregion(int x1, int y1, int x2, int y2) {
 	int y;
 
 	for (y = y1; y < y2; y++) {
@@ -2932,9 +2784,7 @@ drawregion(int x1, int y1, int x2, int y2)
 	}
 }
 
-void
-draw(void)
-{
+void draw(void) {
 	int cx = term.c.x, ocx = term.ocx, ocy = term.ocy;
 
 	if (!xstartdraw())
@@ -2957,52 +2807,38 @@ draw(void)
 		xximspot(term.ocx, term.ocy);
 }
 
-void
-redraw(void)
-{
+void redraw(void) {
 	tfulldirt();
 	draw();
 }
 
-void
-clippaste(const Arg *dummy)
-{
+void clippaste(const Arg *dummy) {
 	Atom clipboard;
 
 	clipboard = XInternAtom(xw.dpy, "CLIPBOARD", 0);
 	XConvertSelection(xw.dpy, clipboard, xsel.xtarget, clipboard, xw.win, CurrentTime);
 }
 
-void
-selpaste(const Arg *dummy)
-{
+void selpaste(const Arg *dummy) {
 	XConvertSelection(xw.dpy, XA_PRIMARY, xsel.xtarget, XA_PRIMARY, xw.win, CurrentTime);
 }
 
-void
-numlock(const Arg *dummy)
-{
+void numlock(const Arg *dummy) {
 	win.mode ^= MODE_NUMLOCK;
 }
 
-void
-ttysend(const Arg *arg)
-{
+void ttysend(const Arg *arg) {
 	ttywrite(arg->s, strlen(arg->s), 1);
 }
 
-void
-xunloadfont(Font *f)
-{
+void xunloadfont(Font *f) {
 	XftFontClose(xw.dpy, f->match);
 	FcPatternDestroy(f->pattern);
 	if (f->set)
 		FcFontSetDestroy(f->set);
 }
 
-void
-xunloadfonts(void)
-{
+void xunloadfonts(void) {
 	/* Free the loaded fonts in the font cache.  */
 	while (frclen > 0)
 		XftFontClose(xw.dpy, frc[--frclen].font);
@@ -3013,9 +2849,7 @@ xunloadfonts(void)
 	xunloadfont(&dc.ibfont);
 }
 
-void
-zoomabs(const Arg *arg)
-{
+void zoomabs(const Arg *arg) {
 	xunloadfonts();
 	xloadfonts(usedfont, arg->f);
 	cresize(0, 0);
@@ -3023,18 +2857,14 @@ zoomabs(const Arg *arg)
 	xhints();
 }
 
-void
-zoom(const Arg *arg)
-{
+void zoom(const Arg *arg) {
 	Arg larg;
 
 	larg.f = usedfontsize + arg->f;
 	zoomabs(&larg);
 }
 
-void
-zoomreset(const Arg *arg)
-{
+void zoomreset(const Arg *arg) {
 	Arg larg;
 
 	if (defaultfontsize > 0) {
@@ -3045,9 +2875,7 @@ zoomreset(const Arg *arg)
 
 #include "config.h"
 
-int
-xloadfont(Font *f, FcPattern *pattern)
-{
+int xloadfont(Font *f, FcPattern *pattern) {
 	FcPattern *configured;
 	FcPattern *match;
 	FcResult result;
@@ -3114,9 +2942,7 @@ xloadfont(Font *f, FcPattern *pattern)
 	return 0;
 }
 
-void
-xloadfonts(const char *fontstr, double fontsize)
-{
+void xloadfonts(const char *fontstr, double fontsize) {
 	FcPattern *pattern;
 	double fontval;
 
@@ -3183,31 +3009,23 @@ xloadfonts(const char *fontstr, double fontsize)
 	FcPatternDestroy(pattern);
 }
 
-int
-evcol(XEvent *e)
-{
+int evcol(XEvent *e) {
 	int x = e->xbutton.x - borderpx;
 	LIMIT(x, 0, win.tw - 1);
 	return x / win.cw;
 }
 
-int
-evrow(XEvent *e)
-{
+int evrow(XEvent *e) {
 	int y = e->xbutton.y - borderpx;
 	LIMIT(y, 0, win.th - 1);
 	return y / win.ch;
 }
 
-int
-match(unsigned int mask, unsigned int state)
-{
+int match(unsigned int mask, unsigned int state) {
 	return mask == XK_ANY_MOD || mask == (state & ~ignoremod);
 }
 
-void
-mousesel(XEvent *e, int done)
-{
+void mousesel(XEvent *e, int done) {
 	int type, seltype = SEL_REGULAR;
 	unsigned int state = e->xbutton.state & ~(Button1Mask | forcemousemod);
 
@@ -3222,9 +3040,7 @@ mousesel(XEvent *e, int done)
 		setsel(getsel(), e->xbutton.time);
 }
 
-void
-mousereport(XEvent *e)
-{
+void mousereport(XEvent *e) {
 	int len, btn, code;
 	int x = evcol(e), y = evrow(e);
 	int state = e->xbutton.state;
@@ -3291,9 +3107,7 @@ mousereport(XEvent *e)
 	ttywrite(buf, len, 0);
 }
 
-unsigned int
-buttonmask(unsigned int button)
-{
+unsigned int buttonmask(unsigned int button) {
 	return button == Button1 ? Button1Mask
 	     : button == Button2 ? Button2Mask
 	     : button == Button3 ? Button3Mask
@@ -3302,9 +3116,7 @@ buttonmask(unsigned int button)
 	     : 0;
 }
 
-int
-mouseaction(XEvent *e, unsigned int release)
-{
+int mouseaction(XEvent *e, unsigned int release) {
 	MouseShortcut *ms;
 
 	/* ignore Button<N>mask for Button<N> - it's set on release */
@@ -3323,9 +3135,7 @@ mouseaction(XEvent *e, unsigned int release)
 	return 0;
 }
 
-void
-bpress(XEvent *e)
-{
+void bpress(XEvent *e) {
 	int btn = e->xbutton.button;
 	struct timespec now;
 	int snap;
@@ -3361,9 +3171,7 @@ bpress(XEvent *e)
 	}
 }
 
-void
-selnotify(XEvent *e)
-{
+void selnotify(XEvent *e) {
 	unsigned long nitems, ofs, rem;
 	int format;
 	unsigned char *data, *last, *repl;
@@ -3443,15 +3251,11 @@ selnotify(XEvent *e)
 	XDeleteProperty(xw.dpy, xw.win, (int)property);
 }
 
-void
-xclipcopy(void)
-{
+void xclipcopy(void) {
 	clipcopy(NULL);
 }
 
-int
-xgeommasktogravity(int mask)
-{
+int xgeommasktogravity(int mask) {
 	switch (mask & (XNegative|YNegative)) {
 	case 0:
 		return NorthWestGravity;
@@ -3464,9 +3268,7 @@ xgeommasktogravity(int mask)
 	return SouthEastGravity;
 }
 
-void
-xhints(void)
-{
+void xhints(void) {
 	XSizeHints *sizeh;
 	XClassHint class = {
 		opt_name  ? opt_name  : termname,
@@ -3504,15 +3306,11 @@ xhints(void)
 	XFree(sizeh);
 }
 
-void
-selclear_(XEvent *e)
-{
+void selclear_(XEvent *e) {
 	selclear();
 }
 
-void
-selrequest(XEvent *e)
-{
+void selrequest(XEvent *e) {
 	XSelectionRequestEvent *xsre;
 	XSelectionEvent xev;
 	Atom xa_targets, string, clipboard;
@@ -3561,9 +3359,7 @@ selrequest(XEvent *e)
 		fprintf(stderr, "Error sending SelectionNotify event\n");
 }
 
-void
-setsel(char *str, Time t)
-{
+void setsel(char *str, Time t) {
 	if (!str)
 		return;
 
@@ -3575,15 +3371,11 @@ setsel(char *str, Time t)
 		selclear();
 }
 
-void
-xsetsel(char *str)
-{
+void xsetsel(char *str) {
 	setsel(str, CurrentTime);
 }
 
-void
-brelease(XEvent *e)
-{
+void brelease(XEvent *e) {
 	int btn = e->xbutton.button;
 
 	if (1 <= btn && btn <= 11)
@@ -3600,9 +3392,7 @@ brelease(XEvent *e)
 		mousesel(e, 1);
 }
 
-void
-cresize(int width, int height)
-{
+void cresize(int width, int height) {
 	int col, row;
 
 	if (width != 0)
@@ -3620,15 +3410,11 @@ cresize(int width, int height)
 	ttyresize(win.tw, win.th);
 }
 
-void
-xclear(int x1, int y1, int x2, int y2)
-{
+void xclear(int x1, int y1, int x2, int y2) {
 	XftDrawRect(xw.draw, &dc.col[IS_SET(MODE_REVERSE)? defaultfg : defaultbg], x1, y1, x2-x1, y2-y1);
 }
 
-void
-xresize(int col, int row)
-{
+void xresize(int col, int row) {
 	win.tw = col * win.cw;
 	win.th = row * win.ch;
 
@@ -3641,15 +3427,11 @@ xresize(int col, int row)
 	xw.specbuf = xrealloc(xw.specbuf, col * sizeof(GlyphFontSpec));
 }
 
-unsigned short
-sixd_to_16bit(int x)
-{
+unsigned short sixd_to_16bit(int x) {
 	return x == 0 ? 0 : 0x3737 + 0x2828 * x;
 }
 
-int
-xloadcolor(int i, const char *name, Color *ncolor)
-{
+int xloadcolor(int i, const char *name, Color *ncolor) {
 	XRenderColor color = { .alpha = 0xffff };
 
 	if (!name) {
@@ -3670,9 +3452,7 @@ xloadcolor(int i, const char *name, Color *ncolor)
 	return XftColorAllocName(xw.dpy, xw.vis, xw.cmap, name, ncolor);
 }
 
-void
-xloadalpha(void)
-{
+void xloadalpha(void) {
 	xloadcolor(defaultbg, NULL, &dc.col[defaultbg]);
 	float const usedAlpha = focused ? alpha : alphaUnfocused;
 	if (opt_alpha) alpha = strtof(opt_alpha, NULL);
@@ -3681,9 +3461,7 @@ xloadalpha(void)
 	dc.col[defaultbg].pixel |= (unsigned char)(0xff * usedAlpha) << 24;
 }
 
-void
-xloadcols(void)
-{
+void xloadcols(void) {
 	static int loaded;
 	Color *cp;
 
@@ -3704,9 +3482,7 @@ xloadcols(void)
 	loaded = 1;
 }
 
-int
-xgetcolor(int x, unsigned char *r, unsigned char *g, unsigned char *b)
-{
+int xgetcolor(int x, unsigned char *r, unsigned char *g, unsigned char *b) {
 	if (!BETWEEN(x, 0, dc.collen - 1))
 		return 1;
 
@@ -3717,9 +3493,7 @@ xgetcolor(int x, unsigned char *r, unsigned char *g, unsigned char *b)
 	return 0;
 }
 
-int
-xsetcolorname(int x, const char *name)
-{
+int xsetcolorname(int x, const char *name) {
 	Color ncolor;
 
 	if (!BETWEEN(x, 0, dc.collen - 1))
@@ -3736,31 +3510,23 @@ xsetcolorname(int x, const char *name)
 
 int ximopen(Display *dpy);
 
-void
-ximinstantiate(Display *dpy, XPointer client, XPointer call)
-{
+void ximinstantiate(Display *dpy, XPointer client, XPointer call) {
 	if (ximopen(dpy))
 		XUnregisterIMInstantiateCallback(xw.dpy, NULL, NULL, NULL, ximinstantiate, NULL);
 }
 
-void
-ximdestroy(XIM xim, XPointer client, XPointer call)
-{
+void ximdestroy(XIM xim, XPointer client, XPointer call) {
 	xw.ime.xim = NULL;
 	XRegisterIMInstantiateCallback(xw.dpy, NULL, NULL, NULL, ximinstantiate, NULL);
 	XFree(xw.ime.spotlist);
 }
 
-int
-xicdestroy(XIC xim, XPointer client, XPointer call)
-{
+int xicdestroy(XIC xim, XPointer client, XPointer call) {
 	xw.ime.xic = NULL;
 	return 1;
 }
 
-int
-ximopen(Display *dpy)
-{
+int ximopen(Display *dpy) {
 	XIMCallback imdestroy = { .client_data = NULL, .callback = ximdestroy };
 	XICCallback icdestroy = { .client_data = NULL, .callback = xicdestroy };
 
@@ -3783,9 +3549,7 @@ ximopen(Display *dpy)
 	return 1;
 }
 
-void
-xinit(int cols, int rows)
-{
+void xinit(int cols, int rows) {
 	XGCValues gcvalues;
 	Cursor cursor;
 	Window parent;
@@ -3935,9 +3699,7 @@ xinit(int cols, int rows)
 		xsel.xtarget = XA_STRING;
 }
 
-int
-xmakeglyphfontspecs(XftGlyphFontSpec *specs, const Glyph *glyphs, int len, int x, int y)
-{
+int xmakeglyphfontspecs(XftGlyphFontSpec *specs, const Glyph *glyphs, int len, int x, int y) {
 	float winx = borderpx + x * win.cw, winy = borderpx + y * win.ch, xp, yp;
 	unsigned short mode, prevmode = USHRT_MAX;
 	Font *font = &dc.font;
@@ -4107,9 +3869,7 @@ static int getSlope (int x, int iPoint, int waveWidth)
 	return pointType;
 }
 
-void
-xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Glyph base, int len, int x, int y)
-{
+void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Glyph base, int len, int x, int y) {
 	int charlen = len * ((base.mode & ATTR_WIDE) ? 2 : 1);
 	int winx = borderpx + x * win.cw, winy = borderpx + y * win.ch,
 	    width = charlen * win.cw;
@@ -4589,9 +4349,7 @@ xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Glyph base, int len, int x, i
 	XftDrawSetClip(xw.draw, 0);
 }
 
-void
-xdrawglyph(Glyph g, int x, int y)
-{
+void xdrawglyph(Glyph g, int x, int y) {
 	int numspecs;
 	XftGlyphFontSpec spec;
 
@@ -4599,9 +4357,7 @@ xdrawglyph(Glyph g, int x, int y)
 	xdrawglyphfontspecs(&spec, g, numspecs, x, y);
 }
 
-void
-xdrawcursor(int cx, int cy, Glyph g, int ox, int oy, Glyph og)
-{
+void xdrawcursor(int cx, int cy, Glyph g, int ox, int oy, Glyph og) {
 	Color drawcol;
 
 	/* remove the old cursor */
@@ -4699,18 +4455,14 @@ xdrawcursor(int cx, int cy, Glyph g, int ox, int oy, Glyph og)
 	}
 }
 
-void
-xsetenv(void)
-{
+void xsetenv(void) {
 	char buf[sizeof(long) * 8 + 1];
 
 	snprintf(buf, sizeof(buf), "%lu", xw.win);
 	setenv("WINDOWID", buf, 1);
 }
 
-void
-xseticontitle(char *p)
-{
+void xseticontitle(char *p) {
 	XTextProperty prop;
 	DEFAULT(p, opt_title);
 
@@ -4725,9 +4477,7 @@ xseticontitle(char *p)
 	XFree(prop.value);
 }
 
-void
-xsettitle(char *p)
-{
+void xsettitle(char *p) {
 	XTextProperty prop;
 	DEFAULT(p, opt_title);
 
@@ -4742,15 +4492,11 @@ xsettitle(char *p)
 	XFree(prop.value);
 }
 
-int
-xstartdraw(void)
-{
+int xstartdraw(void) {
 	return IS_SET(MODE_VISIBLE);
 }
 
-void
-xdrawline(Line line, int x1, int y1, int x2)
-{
+void xdrawline(Line line, int x1, int y1, int x2) {
 	int i, x, ox, numspecs;
 	Glyph base, new;
 	XftGlyphFontSpec *specs = xw.specbuf;
@@ -4779,9 +4525,7 @@ xdrawline(Line line, int x1, int y1, int x2)
 		xdrawglyphfontspecs(specs, base, i, ox, y1);
 }
 
-void
-xfinishdraw(void)
-{
+void xfinishdraw(void) {
 	XCopyArea(xw.dpy, xw.buf, xw.win, dc.gc, 0, 0, win.w,
 			win.h, 0, 0);
 	XSetForeground(xw.dpy, dc.gc,
@@ -4789,9 +4533,7 @@ xfinishdraw(void)
 				defaultfg : defaultbg].pixel);
 }
 
-void
-xximspot(int x, int y)
-{
+void xximspot(int x, int y) {
 	if (xw.ime.xic == NULL)
 		return;
 
@@ -4801,39 +4543,29 @@ xximspot(int x, int y)
 	XSetICValues(xw.ime.xic, XNPreeditAttributes, xw.ime.spotlist, NULL);
 }
 
-void
-expose(XEvent *ev)
-{
+void expose(XEvent *ev) {
 }
 
-void
-xsetpointermotion(int set)
-{
+void xsetpointermotion(int set) {
 	MODBIT(xw.attrs.event_mask, set, PointerMotionMask);
 	XChangeWindowAttributes(xw.dpy, xw.win, CWEventMask, &xw.attrs);
 }
 
-void
-xsetmode(int set, unsigned int flags)
-{
+void xsetmode(int set, unsigned int flags) {
 	int mode = win.mode;
 	MODBIT(win.mode, set, flags);
 	if ((win.mode & MODE_REVERSE) != (mode & MODE_REVERSE))
 		redraw();
 }
 
-int
-xsetcursor(int cursor)
-{
+int xsetcursor(int cursor) {
 	if (!BETWEEN(cursor, 0, 8)) /* 7 & 8: st extensions */
 		return 1;
 	win.cursor = cursor;
 	return 0;
 }
 
-void
-xseturgency(int add)
-{
+void xseturgency(int add) {
 	XWMHints *h = XGetWMHints(xw.dpy, xw.win);
 
 	MODBIT(h->flags, add, XUrgencyHint);
@@ -4841,18 +4573,14 @@ xseturgency(int add)
 	XFree(h);
 }
 
-void
-xbell(void)
-{
+void xbell(void) {
 	if (!(IS_SET(MODE_FOCUSED)))
 		xseturgency(1);
 	if (bellvolume)
 		XkbBell(xw.dpy, xw.win, bellvolume, (Atom)NULL);
 }
 
-void
-focus(XEvent *ev)
-{
+void focus(XEvent *ev) {
 	XFocusChangeEvent *e = &ev->xfocus;
 
 	if (e->mode == NotifyGrab)
@@ -4921,9 +4649,7 @@ kmap(KeySym k, unsigned int state)
 	return NULL;
 }
 
-void
-kpress(XEvent *ev)
-{
+void kpress(XEvent *ev) {
 	XKeyEvent *e = &ev->xkey;
 	KeySym ksym = NoSymbol;
 	char buf[64], *customkey;
@@ -4974,18 +4700,14 @@ kpress(XEvent *ev)
 	ttywrite(buf, len, 1);
 }
 
-void
-cmessage(XEvent *e)
-{
+void cmessage(XEvent *e) {
 	if (e->xclient.data.l[0] == xw.wmdeletewin) {
 		ttyhangup();
 		exit(0);
 	}
 }
 
-void
-run(void)
-{
+void run(void) {
 	XEvent ev;
 	int w = win.w, h = win.h, n;
 	fd_set rfd, wfd;
@@ -5125,9 +4847,7 @@ run(void)
 	}
 }
 
-void
-usage(char *arg)
-{
+void usage(char *arg) {
 	die("usage: %s [-aiv] [-c class] [-f font] [-g geometry]"
 	    " [-n name] [-o file]\n"
 	    "          [-T title] [-t title] [-w windowid]"
@@ -5138,9 +4858,7 @@ usage(char *arg)
 	    " [stty_args ...]\n", arg, arg);
 }
 
-int
-main(int argc, char *argv[])
-{
+int main(int argc, char *argv[]) {
 	xw.l = xw.t = 0;
 	xw.isfixed = False;
 	int i;
