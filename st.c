@@ -56,8 +56,6 @@
 #define XK_ANY_MOD    UINT_MAX
 #define XK_NO_MOD     0
 #define XK_SWITCH_MOD (1<<13|1<<14)
-#define XEMBED_FOCUS_IN  4
-#define XEMBED_FOCUS_OUT 5
 #define IS_SET(flag)    ((win.mode & (flag)) != 0)
 #define RED(x)          (((x) & 0xff0000) >> 8)
 #define GREEN(x)        (((x) & 0x00ff00))
@@ -336,7 +334,7 @@ typedef struct {
 	Window win;
 	Drawable buf;
 	GlyphFontSpec *specbuf; /* font spec buffer used for rendering */
-	Atom xembed, wmdeletewin, netwmname, netwmiconname, netwmpid;
+	Atom wmdeletewin, netwmname, netwmiconname, netwmpid;
 	struct {
 		XIM xim;
 		XIC xic;
@@ -479,7 +477,6 @@ double defaultfontsize = 0;
 char *opt_alpha = NULL;
 char *opt_class = NULL;
 char **opt_cmd  = NULL;
-char *opt_embed = NULL;
 char *opt_font  = NULL;
 char *opt_io    = NULL;
 char *opt_line  = NULL;
@@ -3850,13 +3847,8 @@ xinit(int cols, int rows)
 
 	xw.scr = XDefaultScreen(xw.dpy);
 
-	if (!(opt_embed && (parent = strtol(opt_embed, NULL, 0)))) {
-		parent = XRootWindow(xw.dpy, xw.scr);
-		xw.depth = 32;
-	} else {
-		XGetWindowAttributes(xw.dpy, parent, &attr);
-		xw.depth = attr.depth;
-	}
+	parent = XRootWindow(xw.dpy, xw.scr);
+	xw.depth = 32;
 
 	XMatchVisualInfo(xw.dpy, xw.scr, xw.depth, TrueColor, &vis);
 	xw.vis = vis.visual;
@@ -3927,7 +3919,6 @@ xinit(int cols, int rows)
 
 	XRecolorCursor(xw.dpy, cursor, &xmousefg, &xmousebg);
 
-	xw.xembed = XInternAtom(xw.dpy, "_XEMBED", False);
 	xw.wmdeletewin = XInternAtom(xw.dpy, "WM_DELETE_WINDOW", False);
 	xw.netwmname = XInternAtom(xw.dpy, "_NET_WM_NAME", False);
 	xw.netwmiconname = XInternAtom(xw.dpy, "_NET_WM_ICON_NAME", False);
@@ -4994,18 +4985,7 @@ kpress(XEvent *ev)
 void
 cmessage(XEvent *e)
 {
-	/*
-	 * See xembed specs
-	 *  http://standards.freedesktop.org/xembed-spec/xembed-spec-latest.html
-	 */
-	if (e->xclient.message_type == xw.xembed && e->xclient.format == 32) {
-		if (e->xclient.data.l[1] == XEMBED_FOCUS_IN) {
-			win.mode |= MODE_FOCUSED;
-			xseturgency(0);
-		} else if (e->xclient.data.l[1] == XEMBED_FOCUS_OUT) {
-			win.mode &= ~MODE_FOCUSED;
-		}
-	} else if (e->xclient.data.l[0] == xw.wmdeletewin) {
+	if (e->xclient.data.l[0] == xw.wmdeletewin) {
 		ttyhangup();
 		exit(0);
 	}
@@ -5183,7 +5163,7 @@ main(int argc, char *argv[])
 
 		switch (argv[i][1]) {
 		case 'A': case 'c': case 'f': case 'g': case 'l':
-		case 'n': case 'o': case 't': case 'T': case 'w':
+		case 'n': case 'o': case 't': case 'T':
 			if (i+1 >= argc || argv[i][2]) {
 				usage(argv[0]);
 				return 1;
@@ -5213,9 +5193,6 @@ main(int argc, char *argv[])
 			case 't':
 			case 'T':
 				opt_title = argv[i+1];
-				break;
-			case 'w':
-				opt_embed = argv[i+1];
 				break;
 			}
 			i++;
