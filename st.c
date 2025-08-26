@@ -431,73 +431,6 @@ void *xmalloc(size_t);
 void *xrealloc(void *, size_t);
 char *xstrdup(const char *);
 
-static void execsh(char *, char **);
-static void stty(char **);
-static void sigchld(int);
-static void ttywriteraw(const char *, size_t);
-static void csidump(void);
-static void csihandle(void);
-static void readcolonargs(char **, int, int[][CAR_PER_ARG]);
-static void csiparse(void);
-static void csireset(void);
-static void osc_color_response(int, int, int);
-static int eschandle(unsigned char);
-static void strdump(void);
-static void strhandle(void);
-static void strparse(void);
-static void strreset(void);
-static void tprinter(char *, size_t);
-static void tdumpsel(void);
-static void tdumpline(int);
-static void tdump(void);
-static void tclearregion(int, int, int, int);
-static void tcursor(int);
-static void tdeletechar(int);
-static void tdeleteline(int);
-static void tinsertblank(int);
-static void tinsertblankline(int);
-static int tlinelen(int);
-static void tmoveto(int, int);
-static void tmoveato(int, int);
-static void tnewline(int);
-static void tputtab(int);
-static void tputc(Rune);
-static void treset(void);
-static void tscrollup(int, int);
-static void tscrolldown(int, int);
-static void tsetattr(const int *, int);
-static void tsetchar(Rune, const Glyph *, int, int);
-static void tsetdirt(int, int);
-static void tsetscroll(int, int);
-static void tswapscreen(void);
-static void tsetmode(int, int, const int *, int);
-static int twrite(const char *, int, int);
-static void tcontrolcode(unsigned char );
-static void tdectest(char );
-static void tdefutf8(char);
-static int32_t tdefcolor(const int *, int *, int);
-static void tdeftran(char);
-static void tstrsequence(unsigned char);
-static void drawregion(int, int, int, int);
-static void selnormalize(void);
-static void selscroll(int, int);
-static void selsnap(int *, int *, int);
-static size_t utf8decode(const char *, Rune *, size_t);
-static Rune utf8decodebyte(char, size_t *);
-static char utf8encodebyte(Rune, size_t);
-static size_t utf8validate(Rune *, size_t);
-static char *base64dec(const char *);
-static char base64dec_getc(const char **);
-static ssize_t xwrite(int, const char *, size_t);
-static void clipcopy(const Arg *);
-static void clippaste(const Arg *);
-static void numlock(const Arg *);
-static void selpaste(const Arg *);
-static void zoom(const Arg *);
-static void zoomabs(const Arg *);
-static void zoomreset(const Arg *);
-static void ttysend(const Arg *);
-
 extern char *utmp;
 extern char *scroll;
 extern char *stty_args;
@@ -512,90 +445,155 @@ extern unsigned int defaultbg;
 extern unsigned int defaultcs;
 extern float alpha, alphaUnfocused;
 
-static unsigned short sixd_to_16bit(int);
-static int xmakeglyphfontspecs(XftGlyphFontSpec *, const Glyph *, int, int, int);
-static void xdrawglyphfontspecs(const XftGlyphFontSpec *, Glyph, int, int, int);
-static void xdrawglyph(Glyph, int, int);
-static void xclear(int, int, int, int);
-static int xgeommasktogravity(int);
-static int ximopen(Display *);
-static void ximinstantiate(Display *, XPointer, XPointer);
-static void ximdestroy(XIM, XPointer, XPointer);
-static int xicdestroy(XIC, XPointer, XPointer);
-static void xinit(int, int);
-static void cresize(int, int);
-static void xresize(int, int);
-static void xhints(void);
-static int xloadcolor(int, const char *, Color *);
-static int xloadfont(Font *, FcPattern *);
-static void xloadfonts(const char *, double);
-static void xunloadfont(Font *);
-static void xunloadfonts(void);
-static void xsetenv(void);
-static void xseturgency(int);
-static int evcol(XEvent *);
-static int evrow(XEvent *);
+void execsh(char *, char **);
+void stty(char **);
+void sigchld(int);
+void ttywriteraw(const char *, size_t);
+void csidump(void);
+void csihandle(void);
+void readcolonargs(char **, int, int[][CAR_PER_ARG]);
+void csiparse(void);
+void csireset(void);
+void osc_color_response(int, int, int);
+int eschandle(unsigned char);
+void strdump(void);
+void strhandle(void);
+void strparse(void);
+void strreset(void);
+void tprinter(char *, size_t);
+void tdumpsel(void);
+void tdumpline(int);
+void tdump(void);
+void tclearregion(int, int, int, int);
+void tcursor(int);
+void tdeletechar(int);
+void tdeleteline(int);
+void tinsertblank(int);
+void tinsertblankline(int);
+int tlinelen(int);
+void tmoveto(int, int);
+void tmoveato(int, int);
+void tnewline(int);
+void tputtab(int);
+void tputc(Rune);
+void treset(void);
+void tscrollup(int, int);
+void tscrolldown(int, int);
+void tsetattr(const int *, int);
+void tsetchar(Rune, const Glyph *, int, int);
+void tsetdirt(int, int);
+void tsetscroll(int, int);
+void tswapscreen(void);
+void tsetmode(int, int, const int *, int);
+int twrite(const char *, int, int);
+void tcontrolcode(unsigned char );
+void tdectest(char );
+void tdefutf8(char);
+int32_t tdefcolor(const int *, int *, int);
+void tdeftran(char);
+void tstrsequence(unsigned char);
+void drawregion(int, int, int, int);
+void selnormalize(void);
+void selscroll(int, int);
+void selsnap(int *, int *, int);
+size_t utf8decode(const char *, Rune *, size_t);
+Rune utf8decodebyte(char, size_t *);
+char utf8encodebyte(Rune, size_t);
+size_t utf8validate(Rune *, size_t);
+char *base64dec(const char *);
+char base64dec_getc(const char **);
+ssize_t xwrite(int, const char *, size_t);
+void clipcopy(const Arg *);
+void clippaste(const Arg *);
+void numlock(const Arg *);
+void selpaste(const Arg *);
+void zoom(const Arg *);
+void zoomabs(const Arg *);
+void zoomreset(const Arg *);
+void ttysend(const Arg *);
+unsigned short sixd_to_16bit(int);
+int xmakeglyphfontspecs(XftGlyphFontSpec *, const Glyph *, int, int, int);
+void xdrawglyphfontspecs(const XftGlyphFontSpec *, Glyph, int, int, int);
+void xdrawglyph(Glyph, int, int);
+void xclear(int, int, int, int);
+int xgeommasktogravity(int);
+int ximopen(Display *);
+void ximinstantiate(Display *, XPointer, XPointer);
+void ximdestroy(XIM, XPointer, XPointer);
+int xicdestroy(XIC, XPointer, XPointer);
+void xinit(int, int);
+void cresize(int, int);
+void xresize(int, int);
+void xhints(void);
+int xloadcolor(int, const char *, Color *);
+int xloadfont(Font *, FcPattern *);
+void xloadfonts(const char *, double);
+void xunloadfont(Font *);
+void xunloadfonts(void);
+void xsetenv(void);
+void xseturgency(int);
+int evcol(XEvent *);
+int evrow(XEvent *);
+void expose(XEvent *);
+void visibility(XEvent *);
+void unmap(XEvent *);
+void kpress(XEvent *);
+void cmessage(XEvent *);
+void resize(XEvent *);
+void focus(XEvent *);
+unsigned int buttonmask(unsigned int);
+int mouseaction(XEvent *, unsigned int);
+void brelease(XEvent *);
+void bpress(XEvent *);
+void bmotion(XEvent *);
+void propnotify(XEvent *);
+void selnotify(XEvent *);
+void selclear_(XEvent *);
+void selrequest(XEvent *);
+void setsel(char *, Time);
+void mousesel(XEvent *, int);
+void mousereport(XEvent *);
+char *kmap(KeySym, unsigned int);
+int match(unsigned int, unsigned int);
+void run(void);
+void usage(char *);
 
-static void expose(XEvent *);
-static void visibility(XEvent *);
-static void unmap(XEvent *);
-static void kpress(XEvent *);
-static void cmessage(XEvent *);
-static void resize(XEvent *);
-static void focus(XEvent *);
-static unsigned int buttonmask(unsigned int);
-static int mouseaction(XEvent *, unsigned int);
-static void brelease(XEvent *);
-static void bpress(XEvent *);
-static void bmotion(XEvent *);
-static void propnotify(XEvent *);
-static void selnotify(XEvent *);
-static void selclear_(XEvent *);
-static void selrequest(XEvent *);
-static void setsel(char *, Time);
-static void mousesel(XEvent *, int);
-static void mousereport(XEvent *);
-static char *kmap(KeySym, unsigned int);
-static int match(unsigned int, unsigned int);
-static void run(void);
-static void usage(char *);
-static DC dc;
-static XWindow xw;
-static XSelection xsel;
-static TermWindow win;
-
-static Fontcache *frc = NULL;
-static int frclen = 0;
-static int frccap = 0;
-static char *usedfont = NULL;
-static double usedfontsize = 0;
-static double defaultfontsize = 0;
-static char *opt_alpha = NULL;
-static char *opt_class = NULL;
-static char **opt_cmd  = NULL;
-static char *opt_embed = NULL;
-static char *opt_font  = NULL;
-static char *opt_io    = NULL;
-static char *opt_line  = NULL;
-static char *opt_name  = NULL;
-static char *opt_title = NULL;
-static unsigned int buttons; /* bit field of pressed buttons */
-static int focused = 0;
+DC dc;
+XWindow xw;
+XSelection xsel;
+TermWindow win;
+Fontcache *frc = NULL;
+int frclen = 0;
+int frccap = 0;
+char *usedfont = NULL;
+double usedfontsize = 0;
+double defaultfontsize = 0;
+char *opt_alpha = NULL;
+char *opt_class = NULL;
+char **opt_cmd  = NULL;
+char *opt_embed = NULL;
+char *opt_font  = NULL;
+char *opt_io    = NULL;
+char *opt_line  = NULL;
+char *opt_name  = NULL;
+char *opt_title = NULL;
+unsigned int buttons; /* bit field of pressed buttons */
+int focused = 0;
 
 /* Globals */
-static Term term;
-static Selection sel;
-static CSIEscape csiescseq;
-static STREscape strescseq;
-static TBuffer tbuf = { .buf = NULL, .siz = 0, .len = 0 };
-static int iofd = 1;
-static int cmdfd;
-static pid_t pid;
+Term term;
+Selection sel;
+CSIEscape csiescseq;
+STREscape strescseq;
+TBuffer tbuf = { .buf = NULL, .siz = 0, .len = 0 };
+int iofd = 1;
+int cmdfd;
+pid_t pid;
 
-static const unsigned char utfbyte[UTF_SIZ + 1] = {0x80,    0, 0xC0, 0xE0, 0xF0};
-static const unsigned char utfmask[UTF_SIZ + 1] = {0xC0, 0x80, 0xE0, 0xF0, 0xF8};
-static const Rune utfmin[UTF_SIZ + 1] = {       0,    0,  0x80,  0x800,  0x10000};
-static const Rune utfmax[UTF_SIZ + 1] = {0x10FFFF, 0x7F, 0x7FF, 0xFFFF, 0x10FFFF};
+const unsigned char utfbyte[UTF_SIZ + 1] = {0x80,    0, 0xC0, 0xE0, 0xF0};
+const unsigned char utfmask[UTF_SIZ + 1] = {0xC0, 0x80, 0xE0, 0xF0, 0xF8};
+const Rune utfmin[UTF_SIZ + 1] = {       0,    0,  0x80,  0x800,  0x10000};
+const Rune utfmax[UTF_SIZ + 1] = {0x10FFFF, 0x7F, 0x7FF, 0xFFFF, 0x10FFFF};
 
 #include "config.h"
 
@@ -5264,57 +5262,55 @@ run(void)
 		}
 		clock_gettime(CLOCK_MONOTONIC, &now);
 
-		if (FD_ISSET(xfd, &rfd)) {
-			while (XPending(xw.dpy)) {
-				XNextEvent(xw.dpy, &ev);
-				if (XFilterEvent(&ev, None))
-					continue;
-				switch (ev.type) {
-				case KeyPress:
-					kpress(&ev);
-					break;
-				case ClientMessage:
-					cmessage(&ev);
-					break;
-				case ConfigureNotify:
-					resize(&ev);
-					break;
-				case VisibilityNotify:
-					visibility(&ev);
-					break;
-				case UnmapNotify:
-					unmap(&ev);
-					break;
-				case Expose:
-					expose(&ev);
-					break;
-				case FocusIn:
-					focus(&ev);
-					break;
-				case FocusOut:
-					focus(&ev);
-					break;
-				case MotionNotify:
-					bmotion(&ev);
-					break;
-				case ButtonPress:
-					bpress(&ev);
-					break;
-				case ButtonRelease:
-					brelease(&ev);
-					break;
-				case SelectionNotify:
-					selnotify(&ev);
-					break;
-				case PropertyNotify:
-					propnotify(&ev);
-					break;
-				case SelectionRequest:
-					selrequest(&ev);
-					break;
-				default:
-					break;
-				}
+		while (XPending(xw.dpy)) {
+			XNextEvent(xw.dpy, &ev);
+			if (XFilterEvent(&ev, None))
+				continue;
+			switch (ev.type) {
+			case KeyPress:
+				kpress(&ev);
+				break;
+			case ClientMessage:
+				cmessage(&ev);
+				break;
+			case ConfigureNotify:
+				resize(&ev);
+				break;
+			case VisibilityNotify:
+				visibility(&ev);
+				break;
+			case UnmapNotify:
+				unmap(&ev);
+				break;
+			case Expose:
+				expose(&ev);
+				break;
+			case FocusIn:
+				focus(&ev);
+				break;
+			case FocusOut:
+				focus(&ev);
+				break;
+			case MotionNotify:
+				bmotion(&ev);
+				break;
+			case ButtonPress:
+				bpress(&ev);
+				break;
+			case ButtonRelease:
+				brelease(&ev);
+				break;
+			case SelectionNotify:
+				selnotify(&ev);
+				break;
+			case PropertyNotify:
+				propnotify(&ev);
+				break;
+			case SelectionRequest:
+				selrequest(&ev);
+				break;
+			default:
+				break;
 			}
 		}
 
