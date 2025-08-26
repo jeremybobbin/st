@@ -16,8 +16,6 @@
 #include <X11/XKBlib.h>
 #include <X11/Xresource.h>
 
-char *argv0;
-#include "arg.h"
 #include "st.h"
 #include "win.h"
 
@@ -206,7 +204,7 @@ static char *kmap(KeySym, unsigned int);
 static int match(unsigned int, unsigned int);
 
 static void run(void);
-static void usage(void);
+static void usage(char *);
 
 static void (*handler[LASTEvent])(XEvent *) = {
 };
@@ -2520,7 +2518,7 @@ run(void)
 }
 
 void
-usage(void)
+usage(char *arg)
 {
 	die("usage: %s [-aiv] [-c class] [-f font] [-g geometry]"
 	    " [-n name] [-o file]\n"
@@ -2529,7 +2527,7 @@ usage(void)
 	    "       %s [-aiv] [-c class] [-f font] [-g geometry]"
 	    " [-n name] [-o file]\n"
 	    "          [-T title] [-t title] [-w windowid] -l line"
-	    " [stty_args ...]\n", argv0, argv0);
+	    " [stty_args ...]\n", arg, arg);
 }
 
 int
@@ -2537,58 +2535,75 @@ main(int argc, char *argv[])
 {
 	xw.l = xw.t = 0;
 	xw.isfixed = False;
-	xsetcursor(cursorshape);
+	int i;
 
-	ARGBEGIN {
-	case 'a':
-		allowaltscreen = 0;
-		break;
-	case 'A':
-		opt_alpha = EARGF(usage());
-		break;
-	case 'c':
-		opt_class = EARGF(usage());
-		break;
-	case 'e':
-		if (argc > 0)
-			--argc, ++argv;
-		goto run;
-	case 'f':
-		opt_font = EARGF(usage());
-		break;
-	case 'g':
-		xw.gm = XParseGeometry(EARGF(usage()),
-				&xw.l, &xw.t, &cols, &rows);
-		break;
-	case 'i':
-		xw.isfixed = 1;
-		break;
-	case 'o':
-		opt_io = EARGF(usage());
-		break;
-	case 'l':
-		opt_line = EARGF(usage());
-		break;
-	case 'n':
-		opt_name = EARGF(usage());
-		break;
-	case 't':
-	case 'T':
-		opt_title = EARGF(usage());
-		break;
-	case 'w':
-		opt_embed = EARGF(usage());
-		break;
-	case 'v':
-		die("%s " VERSION "\n", argv0);
-		break;
-	default:
-		usage();
-	} ARGEND;
+	xsetcursor(cursorshape);
+	for (i = 1; i < argc; i++) {
+		if (argv[i][0] == '-') {
+			// no-op
+		} else {
+			break;
+		}
+
+		switch (argv[i][1]) {
+		case 'A': case 'c': case 'f': case 'g': case 'l':
+		case 'n': case 'o': case 't': case 'T': case 'w':
+			if (i+1 >= argc || argv[i][2]) {
+				usage(argv[0]);
+				return 1;
+			}
+			switch (argv[i][1]) {
+			case 'A':
+				opt_alpha = argv[i+1];
+				break;
+			case 'c':
+				opt_class = argv[i+1];
+				break;
+			case 'f':
+				opt_font = argv[i+1];
+				break;
+			case 'g':
+				xw.gm = XParseGeometry(argv[i+1], &xw.l, &xw.t, &cols, &rows);
+				break;
+			case 'o':
+				opt_io = argv[i+1];
+				break;
+			case 'l':
+				opt_line = argv[i+1];
+				break;
+			case 'n':
+				opt_name = argv[i+1];
+				break;
+			case 't':
+			case 'T':
+				opt_title = argv[i+1];
+				break;
+			case 'w':
+				opt_embed = argv[i+1];
+				break;
+			}
+			i++;
+			break;
+		case 'a':
+			allowaltscreen = 0;
+			break;
+		case 'e':
+			i++;
+			goto run;
+		case 'i':
+			xw.isfixed = 1;
+			break;
+		case 'v':
+			die("%s " VERSION "\n", argv[0]);
+			break;
+		default:
+			usage(argv[0]);
+		}
+	}
 
 run:
-	if (argc > 0) /* eat all remaining arguments */
-		opt_cmd = argv;
+	if (i < argc) /* eat all remaining arguments */
+		opt_cmd = &argv[i];
 
 	if (!opt_title)
 		opt_title = (opt_line || !opt_cmd) ? "st" : opt_cmd[0];
