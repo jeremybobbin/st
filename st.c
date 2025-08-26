@@ -2184,15 +2184,6 @@ void tputtab(int n) {
 	term.c.x = LIMIT(x, 0, term.col-1);
 }
 
-void tdefutf8(char ascii) {
-}
-
-void tdeftran(char ascii) {
-}
-
-void tdectest(char c) {
-}
-
 void tstrsequence(unsigned char c) {
 	switch (c) {
 	case 0x90:   /* DCS -- Device Control String */
