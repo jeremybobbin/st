@@ -2116,13 +2116,6 @@ void strparse(void) {
 	}
 }
 
-void strreset(void) {
-	strescseq = (STREscape){
-		.buf = xrealloc(strescseq.buf, STR_BUF_SIZ),
-		.siz = STR_BUF_SIZ,
-	};
-}
-
 void sendbreak(const Arg *arg) {
 	if (tcsendbreak(cmdfd, 0))
 		perror("Error sending break");
@@ -2237,8 +2230,11 @@ void tstrsequence(unsigned char c) {
 		c = ']';
 		break;
 	}
-	strreset();
-	strescseq.type = c;
+	strescseq = (STREscape){
+		.buf = xrealloc(strescseq.buf, STR_BUF_SIZ),
+		.siz = STR_BUF_SIZ,
+		.type = c;
+	};
 	term.esc |= ESC_STR;
 }
 
