@@ -2186,33 +2186,12 @@ void tputtab(int n) {
 }
 
 void tdefutf8(char ascii) {
-	if (ascii == 'G')
-		term.mode |= MODE_UTF8;
-	else if (ascii == '@')
-		term.mode &= ~MODE_UTF8;
 }
 
 void tdeftran(char ascii) {
-	static char cs[] = "0B";
-	static int vcs[] = {CS_GRAPHIC0, CS_USA};
-	char *p;
-
-	if ((p = strchr(cs, ascii)) == NULL) {
-		fprintf(stderr, "esc unhandled charset: ESC ( %c\n", ascii);
-	} else {
-		term.trantbl[term.icharset] = vcs[p - cs];
-	}
 }
 
 void tdectest(char c) {
-	int x, y;
-
-	if (c == '8') { /* DEC screen alignment test. */
-		for (x = 0; x < term.col; ++x) {
-			for (y = 0; y < term.row; ++y)
-				tsetchar('E', &term.c.attr, x, y);
-		}
-	}
 }
 
 void tstrsequence(unsigned char c) {
@@ -2505,11 +2484,24 @@ check_control_code:
 			}
 			return;
 		} else if (term.esc & ESC_UTF8) {
-			tdefutf8(u);
+			if (u == 'G')
+				term.mode |= MODE_UTF8;
+			else if (u == '@')
+				term.mode &= ~MODE_UTF8;
 		} else if (term.esc & ESC_ALTCHARSET) {
-			tdeftran(u);
+			switch (u) {
+			case '0': term.trantbl[term.icharset] = CS_GRAPHIC0; break;
+			case 'B': term.trantbl[term.icharset] = CS_USA; break;
+			default: fprintf(stderr, "esc unhandled charset: ESC ( %c\n", u);
+			}
 		} else if (term.esc & ESC_TEST) {
-			tdectest(u);
+			int x, y;
+			if (u == '8') { /* DEC screen alignment test. */
+				for (x = 0; x < term.col; ++x) {
+					for (y = 0; y < term.row; ++y)
+						tsetchar('E', &term.c.attr, x, y);
+				}
+			}
 		} else {
 			if (!eschandle(u))
 				return;
