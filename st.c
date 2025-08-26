@@ -535,18 +535,13 @@ void xseturgency(int);
 int evcol(XEvent *);
 int evrow(XEvent *);
 void expose(XEvent *);
-void visibility(XEvent *);
-void unmap(XEvent *);
 void kpress(XEvent *);
 void cmessage(XEvent *);
-void resize(XEvent *);
 void focus(XEvent *);
 unsigned int buttonmask(unsigned int);
 int mouseaction(XEvent *, unsigned int);
 void brelease(XEvent *);
 void bpress(XEvent *);
-void bmotion(XEvent *);
-void propnotify(XEvent *);
 void selnotify(XEvent *);
 void selclear_(XEvent *);
 void selrequest(XEvent *);
@@ -3324,20 +3319,6 @@ bpress(XEvent *e)
 }
 
 void
-propnotify(XEvent *e)
-{
-	XPropertyEvent *xpev;
-	Atom clipboard = XInternAtom(xw.dpy, "CLIPBOARD", 0);
-
-	xpev = &e->xproperty;
-	if (xpev->state == PropertyNewValue &&
-			(xpev->atom == XA_PRIMARY ||
-			 xpev->atom == clipboard)) {
-		selnotify(e);
-	}
-}
-
-void
 selnotify(XEvent *e)
 {
 	unsigned long nitems, ofs, rem;
@@ -3531,17 +3512,6 @@ brelease(XEvent *e)
 		return;
 	if (btn == Button1)
 		mousesel(e, 1);
-}
-
-void
-bmotion(XEvent *e)
-{
-	if (IS_SET(MODE_MOUSE) && !(e->xbutton.state & forcemousemod)) {
-		mousereport(e);
-		return;
-	}
-
-	mousesel(e, 0);
 }
 
 void
@@ -4994,21 +4964,6 @@ xximspot(int x, int y)
 void
 expose(XEvent *ev)
 {
-	redraw();
-}
-
-void
-visibility(XEvent *ev)
-{
-	XVisibilityEvent *e = &ev->xvisibility;
-
-	MODBIT(win.mode, e->state != VisibilityFullyObscured, MODE_VISIBLE);
-}
-
-void
-unmap(XEvent *ev)
-{
-	win.mode &= ~MODE_VISIBLE;
 }
 
 void
@@ -5206,15 +5161,6 @@ cmessage(XEvent *e)
 }
 
 void
-resize(XEvent *e)
-{
-	if (e->xconfigure.width == win.w && e->xconfigure.height == win.h)
-		return;
-
-	cresize(e->xconfigure.width, e->xconfigure.height);
-}
-
-void
 run(void)
 {
 	XEvent ev;
@@ -5263,6 +5209,7 @@ run(void)
 		clock_gettime(CLOCK_MONOTONIC, &now);
 
 		while (XPending(xw.dpy)) {
+			XVisibilityEvent *e;
 			XNextEvent(xw.dpy, &ev);
 			if (XFilterEvent(&ev, None))
 				continue;
@@ -5274,16 +5221,21 @@ run(void)
 				cmessage(&ev);
 				break;
 			case ConfigureNotify:
-				resize(&ev);
+				if (ev.xconfigure.width == win.w && ev.xconfigure.height == win.h) {
+					// no-op
+				} else {
+					cresize(ev.xconfigure.width, ev.xconfigure.height);
+				}
 				break;
 			case VisibilityNotify:
-				visibility(&ev);
+				e = &ev.xvisibility;
+				MODBIT(win.mode, e->state != VisibilityFullyObscured, MODE_VISIBLE);
 				break;
 			case UnmapNotify:
-				unmap(&ev);
+				win.mode &= ~MODE_VISIBLE;
 				break;
 			case Expose:
-				expose(&ev);
+				redraw();
 				break;
 			case FocusIn:
 				focus(&ev);
@@ -5292,7 +5244,11 @@ run(void)
 				focus(&ev);
 				break;
 			case MotionNotify:
-				bmotion(&ev);
+				if (IS_SET(MODE_MOUSE) && !(ev.xbutton.state & forcemousemod)) {
+					mousereport(&ev);
+				} else {
+					mousesel(&ev, 0);
+				}
 				break;
 			case ButtonPress:
 				bpress(&ev);
@@ -5304,7 +5260,15 @@ run(void)
 				selnotify(&ev);
 				break;
 			case PropertyNotify:
-				propnotify(&ev);
+				XPropertyEvent *xpev;
+				Atom clipboard = XInternAtom(xw.dpy, "CLIPBOARD", 0);
+
+				xpev = &ev.xproperty;
+				if (xpev->state == PropertyNewValue &&
+						(xpev->atom == XA_PRIMARY ||
+						 xpev->atom == clipboard)) {
+					selnotify(&ev);
+				}
 				break;
 			case SelectionRequest:
 				selrequest(&ev);
