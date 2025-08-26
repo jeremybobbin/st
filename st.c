@@ -407,8 +407,6 @@ void printsel(const Arg *);
 void sendbreak(const Arg *);
 void toggleprinter(const Arg *);
 int tattrset(int);
-size_t tbuflen(void);
-size_t tbufwrite(void);
 void tnew(int, int);
 void tresize(int, int);
 void tsetdirtattr(int);
@@ -996,28 +994,6 @@ void stty(char **args) {
 	*q = '\0';
 	if (system(cmd) != 0)
 		perror("Couldn't call stty");
-}
-
-size_t tbuflen(void)
-{
-	return tbuf.len;
-}
-
-size_t tbufwrite(void)
-{
-	size_t lim = 256;
-	ssize_t r;
-
-	/*
-	 * Migrate the world to Plan 9.
-	 */
-	if ((r = write(cmdfd, &tbuf.buf[0], MIN(tbuf.len, lim))) < 0)
-		die("write error on tty: %s\n", strerror(errno));
-
-	tbuf.len -= r;
-	memmove(tbuf.buf, &tbuf.buf[r], tbuf.len);
-
-	return r;
 }
 
 int ttynew(const char *line, char *cmd, const char *out, char **args) {
@@ -4727,7 +4703,7 @@ void run(void) {
 		FD_ZERO(&wfd);
 		FD_SET(ttyfd, &rfd);
 		FD_SET(xfd, &rfd);
-		if (tbuflen() > 0)
+		if (tbuf.len > 0)
 			FD_SET(ttyfd, &wfd);
 
 		seltv.tv_sec = timeout / 1E3;
@@ -4809,7 +4785,16 @@ void run(void) {
 		}
 
 		if (FD_ISSET(ttyfd, &wfd)) {
-			tbufwrite();
+			ssize_t r;
+			/*
+			 * Migrate the world to Plan 9.
+			 */
+			if ((r = write(cmdfd, &tbuf.buf[0], MIN(tbuf.len, 256))) < 0) {
+				die("write error on tty: %s\n", strerror(errno));
+			}
+
+			tbuf.len -= r;
+			memmove(tbuf.buf, &tbuf.buf[r], tbuf.len);
 		}
 
 		if (FD_ISSET(ttyfd, &rfd)) {
