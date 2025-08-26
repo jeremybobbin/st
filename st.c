@@ -2116,17 +2116,17 @@ void strparse(void) {
 	}
 }
 
-void sendbreak(const Arg *arg) {
-	if (tcsendbreak(cmdfd, 0))
-		perror("Error sending break");
-}
-
 void tprinter(char *s, size_t len) {
 	if (iofd != -1 && xwrite(iofd, s, len) < 0) {
 		perror("Error writing to output file");
 		close(iofd);
 		iofd = -1;
 	}
+}
+
+void sendbreak(const Arg *arg) {
+	if (tcsendbreak(cmdfd, 0))
+		perror("Error sending break");
 }
 
 void toggleprinter(const Arg *arg) {
