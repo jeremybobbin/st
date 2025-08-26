@@ -498,8 +498,7 @@ const unsigned char utfmask[UTF_SIZ + 1] = {0xC0, 0x80, 0xE0, 0xF0, 0xF8};
 const Rune utfmin[UTF_SIZ + 1] = {       0,    0,  0x80,  0x800,  0x10000};
 const Rune utfmax[UTF_SIZ + 1] = {0x10FFFF, 0x7F, 0x7FF, 0xFFFF, 0x10FFFF};
 
-size_t utf8validate(Rune *u, size_t i)
-{
+size_t utf8validate(Rune *u, size_t i) {
 	if (!BETWEEN(*u, utfmin[i], utfmax[i]) || BETWEEN(*u, 0xD800, 0xDFFF))
 		*u = UTF_INVALID;
 	for (i = 1; *u > utfmax[i]; ++i)
@@ -508,8 +507,7 @@ size_t utf8validate(Rune *u, size_t i)
 	return i;
 }
 
-Rune utf8decodebyte(char c, size_t *i)
-{
+Rune utf8decodebyte(char c, size_t *i) {
 	for (*i = 0; *i < LEN(utfmask); ++(*i))
 		if (((unsigned char)c & utfmask[*i]) == utfbyte[*i])
 			return (unsigned char)c & ~utfmask[*i];
@@ -517,8 +515,7 @@ Rune utf8decodebyte(char c, size_t *i)
 	return 0;
 }
 
-size_t utf8decode(const char *c, Rune *u, size_t clen)
-{
+size_t utf8decode(const char *c, Rune *u, size_t clen) {
 	size_t i, j, len, type;
 	Rune udecoded;
 
@@ -545,8 +542,7 @@ char utf8encodebyte(Rune u, size_t i) {
 	return utfbyte[i] | (u & ~utfmask[i]);
 }
 
-size_t utf8encode(Rune u, char *c)
-{
+size_t utf8encode(Rune u, char *c) {
 	size_t len, i;
 
 	len = utf8validate(&u, 0);
@@ -568,8 +564,7 @@ char base64dec_getc(const char **src) {
 	return **src ? *((*src)++) : '=';  /* emulate padding if string ends */
 }
 
-char *base64dec(const char *src)
-{
+char *base64dec(const char *src) {
 	size_t in_len = strlen(src);
 	char *result, *dst;
 	static const char base64_digits[256] = {
@@ -621,8 +616,7 @@ void clipcopy(const Arg *dummy) {
 	}
 }
 
-ssize_t xwrite(int fd, const char *s, size_t len)
-{
+ssize_t xwrite(int fd, const char *s, size_t len) {
 	size_t aux = len;
 	ssize_t r;
 
@@ -637,8 +631,7 @@ ssize_t xwrite(int fd, const char *s, size_t len)
 	return aux;
 }
 
-void *xmalloc(size_t len)
-{
+void *xmalloc(size_t len) {
 	void *p;
 
 	if (!(p = malloc(len)))
@@ -647,16 +640,14 @@ void *xmalloc(size_t len)
 	return p;
 }
 
-void *xrealloc(void *p, size_t len)
-{
+void *xrealloc(void *p, size_t len) {
 	if ((p = realloc(p, len)) == NULL)
 		die("realloc: %s\n", strerror(errno));
 
 	return p;
 }
 
-char *xstrdup(const char *s)
-{
+char *xstrdup(const char *s) {
 	char *p;
 
 	if ((p = strdup(s)) == NULL)
@@ -836,8 +827,7 @@ void selsnap(int *x, int *y, int direction) {
 	}
 }
 
-char *getsel(void)
-{
+char *getsel(void) {
 	char *str, *ptr;
 	int y, bufsize, lastx, linelen;
 	const Glyph *gp, *last;
@@ -1054,9 +1044,7 @@ int ttynew(const char *line, char *cmd, const char *out, char **args) {
 	return cmdfd;
 }
 
-size_t
-ttyread(void)
-{
+size_t ttyread(void) {
 	static char buf[BUFSIZ];
 	static int buflen = 0;
 	int ret, written;
@@ -3788,8 +3776,7 @@ int xmakeglyphfontspecs(XftGlyphFontSpec *specs, const Glyph *glyphs, int len, i
 	return numspecs;
 }
 
-static int isSlopeRising (int x, int iPoint, int waveWidth)
-{
+static int isSlopeRising (int x, int iPoint, int waveWidth) {
 	//    .     .     .     .
 	//   / \   / \   / \   / \
 	//  /   \ /   \ /   \ /   \
@@ -3804,8 +3791,7 @@ static int isSlopeRising (int x, int iPoint, int waveWidth)
 	return (absSlope % 2);
 }
 
-static int getSlope (int x, int iPoint, int waveWidth)
-{
+static int getSlope (int x, int iPoint, int waveWidth) {
 	// Sizes: Caps are half width of slopes
 	//    1_2       1_2       1_2      1_2
 	//   /   \     /   \     /   \    /   \
@@ -4577,8 +4563,7 @@ void focus(XEvent *ev) {
 }
 
 char*
-kmap(KeySym k, unsigned int state)
-{
+kmap(KeySym k, unsigned int state) {
 	Key *kp;
 	int i;
 
