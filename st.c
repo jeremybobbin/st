@@ -3013,7 +3013,6 @@ xunloadfonts(void)
 	xunloadfont(&dc.ibfont);
 }
 
-
 void
 zoomabs(const Arg *arg)
 {
@@ -3045,8 +3044,6 @@ zoomreset(const Arg *arg)
 }
 
 #include "config.h"
-
-
 
 int
 xloadfont(Font *f, FcPattern *pattern)
@@ -3117,7 +3114,6 @@ xloadfont(Font *f, FcPattern *pattern)
 	return 0;
 }
 
-
 void
 xloadfonts(const char *fontstr, double fontsize)
 {
@@ -3187,7 +3183,6 @@ xloadfonts(const char *fontstr, double fontsize)
 	FcPatternDestroy(pattern);
 }
 
-
 int
 evcol(XEvent *e)
 {
@@ -3209,7 +3204,6 @@ match(unsigned int mask, unsigned int state)
 {
 	return mask == XK_ANY_MOD || mask == (state & ~ignoremod);
 }
-
 
 void
 mousesel(XEvent *e, int done)
@@ -3748,7 +3742,6 @@ ximinstantiate(Display *dpy, XPointer client, XPointer call)
 	if (ximopen(dpy))
 		XUnregisterIMInstantiateCallback(xw.dpy, NULL, NULL, NULL, ximinstantiate, NULL);
 }
-
 
 void
 ximdestroy(XIM xim, XPointer client, XPointer call)
@@ -4856,7 +4849,6 @@ xbell(void)
 	if (bellvolume)
 		XkbBell(xw.dpy, xw.win, bellvolume, (Atom)NULL);
 }
-
 
 void
 focus(XEvent *ev)
