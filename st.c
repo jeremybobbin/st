@@ -6,6 +6,7 @@
 #include <math.h>
 #include <pwd.h>
 #include <stdint.h>
+#include <string.h>
 #include <sys/select.h>
 #include <sys/wait.h>
 #include <time.h>
@@ -3393,8 +3394,11 @@ int xloadcolor(int i, const char *name, Color *ncolor) {
 				color.green = color.blue = color.red;
 			}
 			return XftColorAllocValue(xw.dpy, xw.vis, xw.cmap, &color, ncolor);
-		} else
+		} else if (i < LEN(colorname)) {
 			name = colorname[i];
+		} else {
+			name = "";
+		}
 	}
 
 	return XftColorAllocName(xw.dpy, xw.vis, xw.cmap, name, ncolor);
