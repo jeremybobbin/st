@@ -4565,13 +4565,6 @@ void kpress(XEvent *ev) {
 	ttywrite(buf, len, 1);
 }
 
-void cmessage(XEvent *e) {
-	if (e->xclient.data.l[0] == xw.wmdeletewin) {
-		kill(pid, SIGHUP);
-		exit(0);
-	}
-}
-
 void run(void) {
 	XEvent ev;
 	int w = win.w, h = win.h, n;
@@ -4628,7 +4621,10 @@ void run(void) {
 				kpress(&ev);
 				break;
 			case ClientMessage:
-				cmessage(&ev);
+				if (ev.xclient.data.l[0] == xw.wmdeletewin) {
+					kill(pid, SIGHUP);
+					exit(0);
+				}
 				break;
 			case ConfigureNotify:
 				if (ev.xconfigure.width == win.w && ev.xconfigure.height == win.h) {
