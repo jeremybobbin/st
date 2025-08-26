@@ -411,7 +411,6 @@ int tattrset(int);
 void tnew(int, int);
 void tresize(int, int);
 void tsetdirtattr(int);
-void ttyhangup(void);
 int ttynew(char *, const char *, char **);
 size_t ttyread(void);
 void ttyresize(int, int);
@@ -1088,11 +1087,6 @@ void ttyresize(int tw, int th) {
 	w.ws_ypixel = th;
 	if (ioctl(cmdfd, TIOCSWINSZ, &w) < 0)
 		fprintf(stderr, "Couldn't set window size: %s\n", strerror(errno));
-}
-
-void ttyhangup(void) {
-	/* Send SIGHUP to shell */
-	kill(pid, SIGHUP);
 }
 
 int tattrset(int attr) {
@@ -4590,7 +4584,7 @@ void kpress(XEvent *ev) {
 
 void cmessage(XEvent *e) {
 	if (e->xclient.data.l[0] == xw.wmdeletewin) {
-		ttyhangup();
+		kill(pid, SIGHUP);
 		exit(0);
 	}
 }
