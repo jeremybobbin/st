@@ -406,7 +406,6 @@ void printsel(const Arg *);
 void sendbreak(const Arg *);
 void toggleprinter(const Arg *);
 int tattrset(int);
-void tnew(int, int);
 void tresize(int, int);
 void tsetdirtattr(int);
 int ttynew(char *, const char *, char **);
@@ -1158,12 +1157,6 @@ void treset(void) {
 		tclearregion(0, 0, term.col-1, term.row-1);
 		tswapscreen();
 	}
-}
-
-void tnew(int col, int row) {
-	term = (Term){ .c = { .attr = { .fg = defaultfg, .bg = defaultbg } } };
-	tresize(col, row);
-	treset();
 }
 
 void tswapscreen(void) {
@@ -4783,7 +4776,11 @@ run:
 	cols = MAX(cols, 1);
 	rows = MAX(rows, 1);
 	defaultbg = MAX(LEN(colorname), 256);
-	tnew(cols, rows);
+
+	term = (Term){ .c = { .attr = { .fg = defaultfg, .bg = defaultbg } } };
+	tresize(cols, rows);
+	treset();
+
 	xinit(cols, rows);
 	xsetenv();
 	selinit();
