@@ -386,17 +386,10 @@ void xbell(void);
 void xclipcopy(void);
 void xdrawcursor(int, int, Glyph, int, int, Glyph);
 void xdrawline(Line, int, int, int);
-void xfinishdraw(void);
 void xloadcols(void);
 int xsetcolorname(int, const char *);
 void xsettitle(char *);
-void xseticontitle(char *);
-int xgetcolor(int, unsigned char *, unsigned char *, unsigned char *);
-int xsetcursor(int);
-void xsetmode(int, unsigned int);
-void xsetpointermotion(int);
 void xsetsel(char *);
-int xstartdraw(void);
 void printscreen(const Arg *);
 void printsel(const Arg *);
 void sendbreak(const Arg *);
@@ -409,9 +402,6 @@ extern int allowaltscreen, allowwindowops;
 extern unsigned int tabspaces, defaultfg, defaultbg, defaultcs;
 extern float alpha, alphaUnfocused;
 
-void xloadfonts(const char *, double);
-void cresize(int, int);
-void xresize(int, int);
 void setsel(char *, Time);
 void xhints(void);
 
@@ -1597,6 +1587,20 @@ void tsetscroll(int t, int b) {
 	term.bot = b;
 }
 
+void redraw(void);
+
+void xsetmode(int set, unsigned int flags) {
+	int mode = win.mode;
+	MODBIT(win.mode, set, flags);
+	if ((win.mode & MODE_REVERSE) != (mode & MODE_REVERSE))
+		redraw();
+}
+
+void xsetpointermotion(int set) {
+	MODBIT(xw.attrs.event_mask, set, PointerMotionMask);
+	XChangeWindowAttributes(xw.dpy, xw.win, CWEventMask, &xw.attrs);
+}
+
 void tsetmode(int priv, int set, const int *args, int narg) {
 	int alt; const int *lim;
 
@@ -1770,6 +1774,13 @@ void tputtab(int n) {
 				/* nothing */ ;
 	}
 	term.c.x = LIMIT(x, 0, term.col-1);
+}
+
+int xsetcursor(int cursor) {
+	if (!BETWEEN(cursor, 0, 8)) /* 7 & 8: st extensions */
+		return 1;
+	win.cursor = cursor;
+	return 0;
 }
 
 void csihandle(void) {
@@ -1986,6 +1997,17 @@ void csihandle(void) {
 	}
 }
 
+int xgetcolor(int x, unsigned char *r, unsigned char *g, unsigned char *b) {
+	if (!BETWEEN(x, 0, dc.collen - 1))
+		return 1;
+
+	*r = dc.col[x].color.red >> 8;
+	*g = dc.col[x].color.green >> 8;
+	*b = dc.col[x].color.blue >> 8;
+
+	return 0;
+}
+
 void osc_color_response(int num, int index, int is_osc4) {
 	int n;
 	char buf[32];
@@ -2047,6 +2069,21 @@ void strparse(void) {
 			return;
 		*p++ = '\0';
 	}
+}
+
+void xseticontitle(char *p) {
+	XTextProperty prop;
+	DEFAULT(p, opt_title);
+
+	if (p[0] == '\0')
+		p = opt_title;
+
+	if (Xutf8TextListToTextProperty(xw.dpy, &p, 1, XUTF8StringStyle,
+	                                &prop) != Success)
+		return;
+	XSetWMIconName(xw.dpy, xw.win, &prop);
+	XSetTextProperty(xw.dpy, xw.win, &prop, xw.netwmiconname);
+	XFree(prop.value);
 }
 
 void strhandle(void) {
@@ -2607,6 +2644,38 @@ void tresize(int col, int row) {
 	term.c = c;
 }
 
+int xmakeglyphfontspecs(XftGlyphFontSpec *, const Glyph *, int, int, int);
+void xdrawglyphfontspecs(const XftGlyphFontSpec *, Glyph, int, int, int);
+
+void xdrawline(Line line, int x1, int y1, int x2) {
+	int i, x, ox, numspecs;
+	Glyph base, new;
+	XftGlyphFontSpec *specs = xw.specbuf;
+
+	numspecs = xmakeglyphfontspecs(specs, &line[x1], x2 - x1, x1, y1);
+	i = ox = 0;
+	for (x = x1; x < x2 && i < numspecs; x++) {
+		new = line[x];
+		if (new.mode == ATTR_WDUMMY)
+			continue;
+		if (selected(x, y1))
+			new.mode ^= ATTR_REVERSE;
+		if (i > 0 && ATTRCMP(base, new)) {
+			xdrawglyphfontspecs(specs, base, i, ox, y1);
+			specs += i;
+			numspecs -= i;
+			i = 0;
+		}
+		if (i == 0) {
+			ox = x;
+			base = new;
+		}
+		i++;
+	}
+	if (i > 0)
+		xdrawglyphfontspecs(specs, base, i, ox, y1);
+}
+
 void drawregion(int x1, int y1, int x2, int y2) {
 	int y;
 
@@ -2657,7 +2726,8 @@ void xunloadfonts(void) {
 	xunloadfont(&dc.ibfont);
 }
 
-void redraw(void);
+void cresize(int, int);
+void xloadfonts(const char *, double);
 
 void zoomabs(const Arg *arg) {
 	xunloadfonts();
@@ -2688,7 +2758,7 @@ void zoomreset(const Arg *arg) {
 void draw(void) {
 	int cx = term.c.x, ocx = term.ocx, ocy = term.ocy;
 
-	if (!xstartdraw())
+	if (!(win.mode&(MODE_VISIBLE)))
 		return;
 
 	/* adjust cursor position */
@@ -2703,7 +2773,10 @@ void draw(void) {
 	xdrawcursor(cx, term.c.y, term.line[term.c.y][cx], term.ocx, term.ocy, term.line[term.ocy][term.ocx]);
 	term.ocx = cx;
 	term.ocy = term.c.y;
-	xfinishdraw();
+	XCopyArea(xw.dpy, xw.buf, xw.win, dc.gc, 0, 0, win.w, win.h, 0, 0);
+	XSetForeground(xw.dpy, dc.gc,
+			dc.col[(win.mode&(MODE_REVERSE))?
+				defaultfg : defaultbg].pixel);
 	if (ocx != term.ocx || ocy != term.ocy) {
 		
 		if (xw.ime.xic == NULL)
@@ -3326,17 +3399,6 @@ void xloadcols(void) {
 	loaded = 1;
 }
 
-int xgetcolor(int x, unsigned char *r, unsigned char *g, unsigned char *b) {
-	if (!BETWEEN(x, 0, dc.collen - 1))
-		return 1;
-
-	*r = dc.col[x].color.red >> 8;
-	*g = dc.col[x].color.green >> 8;
-	*b = dc.col[x].color.blue >> 8;
-
-	return 0;
-}
-
 int xsetcolorname(int x, const char *name) {
 	Color ncolor;
 
@@ -3774,13 +3836,10 @@ void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Glyph base, int len, int
 
 	/* Intelligent cleaning up of the borders. */
 	if (x == 0) {
-		xclear(0, (y == 0)? 0 : winy, borderpx,
-			winy + win.ch +
-			((winy + win.ch >= borderpx + win.th)? win.h : 0));
+		xclear(0, (y == 0)? 0 : winy, borderpx, winy + win.ch + ((winy + win.ch >= borderpx + win.th)? win.h : 0));
 	}
 	if (winx + width >= borderpx + win.tw) {
-		xclear(winx + width, (y == 0)? 0 : winy, win.w,
-			((winy + win.ch >= borderpx + win.th)? win.h : (winy + win.ch)));
+		xclear(winx + width, (y == 0)? 0 : winy, win.w, ((winy + win.ch >= borderpx + win.th)? win.h : (winy + win.ch)));
 	}
 	if (y == 0)
 		xclear(winx, 0, winx + width, borderpx);
@@ -4269,21 +4328,6 @@ void xdrawcursor(int cx, int cy, Glyph g, int ox, int oy, Glyph og) {
 	}
 }
 
-void xseticontitle(char *p) {
-	XTextProperty prop;
-	DEFAULT(p, opt_title);
-
-	if (p[0] == '\0')
-		p = opt_title;
-
-	if (Xutf8TextListToTextProperty(xw.dpy, &p, 1, XUTF8StringStyle,
-	                                &prop) != Success)
-		return;
-	XSetWMIconName(xw.dpy, xw.win, &prop);
-	XSetTextProperty(xw.dpy, xw.win, &prop, xw.netwmiconname);
-	XFree(prop.value);
-}
-
 void xsettitle(char *p) {
 	XTextProperty prop;
 	DEFAULT(p, opt_title);
@@ -4297,66 +4341,6 @@ void xsettitle(char *p) {
 	XSetWMName(xw.dpy, xw.win, &prop);
 	XSetTextProperty(xw.dpy, xw.win, &prop, xw.netwmname);
 	XFree(prop.value);
-}
-
-int xstartdraw(void) {
-	return (win.mode&(MODE_VISIBLE));
-}
-
-void xdrawline(Line line, int x1, int y1, int x2) {
-	int i, x, ox, numspecs;
-	Glyph base, new;
-	XftGlyphFontSpec *specs = xw.specbuf;
-
-	numspecs = xmakeglyphfontspecs(specs, &line[x1], x2 - x1, x1, y1);
-	i = ox = 0;
-	for (x = x1; x < x2 && i < numspecs; x++) {
-		new = line[x];
-		if (new.mode == ATTR_WDUMMY)
-			continue;
-		if (selected(x, y1))
-			new.mode ^= ATTR_REVERSE;
-		if (i > 0 && ATTRCMP(base, new)) {
-			xdrawglyphfontspecs(specs, base, i, ox, y1);
-			specs += i;
-			numspecs -= i;
-			i = 0;
-		}
-		if (i == 0) {
-			ox = x;
-			base = new;
-		}
-		i++;
-	}
-	if (i > 0)
-		xdrawglyphfontspecs(specs, base, i, ox, y1);
-}
-
-void xfinishdraw(void) {
-	XCopyArea(xw.dpy, xw.buf, xw.win, dc.gc, 0, 0, win.w,
-			win.h, 0, 0);
-	XSetForeground(xw.dpy, dc.gc,
-			dc.col[(win.mode&(MODE_REVERSE))?
-				defaultfg : defaultbg].pixel);
-}
-
-void xsetpointermotion(int set) {
-	MODBIT(xw.attrs.event_mask, set, PointerMotionMask);
-	XChangeWindowAttributes(xw.dpy, xw.win, CWEventMask, &xw.attrs);
-}
-
-void xsetmode(int set, unsigned int flags) {
-	int mode = win.mode;
-	MODBIT(win.mode, set, flags);
-	if ((win.mode & MODE_REVERSE) != (mode & MODE_REVERSE))
-		redraw();
-}
-
-int xsetcursor(int cursor) {
-	if (!BETWEEN(cursor, 0, 8)) /* 7 & 8: st extensions */
-		return 1;
-	win.cursor = cursor;
-	return 0;
 }
 
 void xseturgency(int add) {
