@@ -272,10 +272,9 @@ typedef struct {
 } TBuffer;
 
 enum {
-	FRC_NORMAL,
-	FRC_ITALIC,
-	FRC_BOLD,
-	FRC_ITALICBOLD
+	NORMAL = 0,
+	BOLD   = 1<<0,
+	ITALIC = 1<<1,
 };
 
 typedef struct {
@@ -344,7 +343,7 @@ typedef struct {
 typedef struct {
 	Color *col;
 	size_t collen;
-	FontStyle font, bfont, ifont, ibfont;
+	FontStyle font[(BOLD|ITALIC)+1];
 	GC gc;
 } DC;
 
@@ -2483,10 +2482,10 @@ void xunloadfonts(void) {
 	while (frclen > 0)
 		XftFontClose(xw.dpy, frc[--frclen].font);
 
-	xunloadfont(&dc.font);
-	xunloadfont(&dc.bfont);
-	xunloadfont(&dc.ifont);
-	xunloadfont(&dc.ibfont);
+	xunloadfont(&dc.font[NORMAL]);
+	xunloadfont(&dc.font[BOLD]);
+	xunloadfont(&dc.font[ITALIC]);
+	xunloadfont(&dc.font[ITALIC|BOLD]);
 }
 
 void cresize(int, int);
@@ -2645,32 +2644,32 @@ int xloadfonts(const char *fontstr, double fontsize) {
 		defaultfontsize = usedfontsize;
 	}
 
-	if (xloadfont(&dc.font, pattern))
+	if (xloadfont(&dc.font[NORMAL], pattern))
 		return -1;
 
 	if (usedfontsize < 0) {
-		FcPatternGetDouble(dc.font.match->pattern, FC_PIXEL_SIZE, 0, &fontval);
+		FcPatternGetDouble(dc.font[NORMAL].match->pattern, FC_PIXEL_SIZE, 0, &fontval);
 		usedfontsize = fontval;
 		if (fontsize == 0)
 			defaultfontsize = fontval;
 	}
 
-	win.cw = ceilf(dc.font.width * cwscale);
-	win.ch = ceilf(dc.font.height * chscale);
+	win.cw = ceilf(dc.font[NORMAL].width * cwscale);
+	win.ch = ceilf(dc.font[NORMAL].height * chscale);
 
 	FcPatternDel(pattern, FC_SLANT);
 	FcPatternAddInteger(pattern, FC_SLANT, FC_SLANT_ITALIC);
-	if (xloadfont(&dc.ifont, pattern))
+	if (xloadfont(&dc.font[ITALIC], pattern))
 		return -1;
 
 	FcPatternDel(pattern, FC_WEIGHT);
 	FcPatternAddInteger(pattern, FC_WEIGHT, FC_WEIGHT_BOLD);
-	if (xloadfont(&dc.ibfont, pattern))
+	if (xloadfont(&dc.font[ITALIC|BOLD], pattern))
 		return -1;
 
 	FcPatternDel(pattern, FC_SLANT);
 	FcPatternAddInteger(pattern, FC_SLANT, FC_SLANT_ROMAN);
-	if (xloadfont(&dc.bfont, pattern))
+	if (xloadfont(&dc.font[BOLD], pattern))
 		return -1;
 
 	FcPatternDestroy(pattern);
@@ -3312,8 +3311,8 @@ void xinit(int cols, int rows) {
 int xmakeglyphfontspecs(XftGlyphFontSpec *specs, const Pixel *glyphs, int len, int x, int y) {
 	float winx = borderpx + x * win.cw, winy = borderpx + y * win.ch, xp, yp;
 	unsigned short mode, prevmode = USHRT_MAX;
-	FontStyle *font = &dc.font;
-	int frcflags = FRC_NORMAL;
+	FontStyle *font = &dc.font[NORMAL];
+	int frcflags = NORMAL;
 	float runewidth = win.cw;
 	Rune rune;
 	FT_UInt glyphidx;
@@ -3333,18 +3332,18 @@ int xmakeglyphfontspecs(XftGlyphFontSpec *specs, const Pixel *glyphs, int len, i
 
 		if (prevmode != mode) {
 			prevmode = mode;
-			font = &dc.font;
-			frcflags = FRC_NORMAL;
+			font = &dc.font[NORMAL];
+			frcflags = NORMAL;
 			runewidth = win.cw * ((mode & ATTR_WIDE) ? 2.0f : 1.0f);
 			if ((mode & ATTR_ITALIC) && (mode & ATTR_BOLD)) {
-				font = &dc.ibfont;
-				frcflags = FRC_ITALICBOLD;
+				font = &dc.font[ITALIC|BOLD];
+				frcflags = ITALIC|BOLD;
 			} else if (mode & ATTR_ITALIC) {
-				font = &dc.ifont;
-				frcflags = FRC_ITALIC;
+				font = &dc.font[ITALIC];
+				frcflags = ITALIC;
 			} else if (mode & ATTR_BOLD) {
-				font = &dc.bfont;
-				frcflags = FRC_BOLD;
+				font = &dc.font[BOLD];
+				frcflags = BOLD;
 			}
 			yp = winy + font->ascent;
 		}
@@ -3442,10 +3441,10 @@ void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Pixel base, int len, int
 
 	/* fallback on color display for attributes not supported by the font */
 	if (base.mode & ATTR_ITALIC && base.mode & ATTR_BOLD) {
-		if (dc.ibfont.badslant || dc.ibfont.badweight)
+		if (dc.font[ITALIC|BOLD].badslant || dc.font[ITALIC|BOLD].badweight)
 			base.fg = defaultattr;
-	} else if ((base.mode & ATTR_ITALIC && dc.ifont.badslant) ||
-	    (base.mode & ATTR_BOLD && dc.bfont.badweight)) {
+	} else if ((base.mode & ATTR_ITALIC && dc.font[ITALIC].badslant) ||
+	    (base.mode & ATTR_BOLD && dc.font[BOLD].badweight)) {
 		base.fg = defaultattr;
 	}
 
@@ -3584,14 +3583,14 @@ void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Pixel base, int len, int
 
 		// Underline Style
 		if (base.ustyle != 3) {
-			//XftDrawRect(xw.draw, fg, winx, winy + dc.font.ascent + 1, width, 1);
+			//XftDrawRect(xw.draw, fg, winx, winy + dc.font[NORMAL].ascent + 1, width, 1);
 			XFillRectangle(xw.dpy, XftDrawDrawable(xw.draw), ugc, winx,
-				winy + dc.font.ascent + 1, width, wlw);
+				winy + dc.font[NORMAL].ascent + 1, width, wlw);
 		} else if (base.ustyle == 3) {
 			int ww = win.cw;//width;
-			int wh = dc.font.descent - wlw/2 - 1;//r.height/7;
+			int wh = dc.font[NORMAL].descent - wlw/2 - 1;//r.height/7;
 			int wx = winx;
-			int wy = winy + win.ch - dc.font.descent;
+			int wy = winy + win.ch - dc.font[NORMAL].descent;
 
 			// Make the underline corridor larger
 
@@ -3695,7 +3694,7 @@ void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Pixel base, int len, int
 	}
 
 	if (base.mode & ATTR_STRUCK) {
-		XftDrawRect(xw.draw, fg, winx, winy + 2 * dc.font.ascent * chscale / 3, width, 1);
+		XftDrawRect(xw.draw, fg, winx, winy + 2 * dc.font[NORMAL].ascent * chscale / 3, width, 1);
 	}
 
 	XftDrawSetClip(xw.draw, 0);
