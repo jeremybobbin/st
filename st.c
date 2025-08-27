@@ -2897,10 +2897,15 @@ int mouseaction(XEvent *e, unsigned int release) {
 	unsigned int state = e->xbutton.state & ~buttonmask(e->xbutton.button);
 
 	for (ms = mshortcuts; ms < mshortcuts + LEN(mshortcuts); ms++) {
-		if (ms->release == release &&
-		    ms->button == e->xbutton.button &&
-		    (match(ms->mod, state) ||
-		     match(ms->mod, state & ~forcemousemod))) {
+		if (ms->release != release) {
+			continue;
+		}
+
+		if (ms->button != e->xbutton.button) {
+			continue;
+		}
+
+		if (match(ms->mod, state) || match(ms->mod, state & ~forcemousemod)) {
 			ms->func(&(ms->arg));
 			return 1;
 		}
