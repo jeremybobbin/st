@@ -82,18 +82,18 @@ enum resource_type {
 };
 
 enum glyph_attribute {
-	NORMAL       = 0,
-	BOLD       = 1 << 0,
-	ITALIC     = 1 << 1,
-	FAINT      = 1 << 2,
-	UNDERLINE  = 1 << 3,
-	BLINK      = 1 << 4,
-	REVERSE    = 1 << 5,
-	INVISIBLE  = 1 << 6,
-	STRUCK     = 1 << 7,
-	WRAP       = 1 << 8,
-	WIDE       = 1 << 9,
-	WDUMMY     = 1 << 10,
+	NORMAL         = 0,
+	BOLD           = 1 << 0,
+	ITALIC         = 1 << 1,
+	FAINT          = 1 << 2,
+	UNDERLINE      = 1 << 3,
+	BLINK          = 1 << 4,
+	REVERSE        = 1 << 5,
+	INVISIBLE      = 1 << 6,
+	STRUCK         = 1 << 7,
+	WRAP           = 1 << 8,
+	WIDE           = 1 << 9,
+	WDUMMY         = 1 << 10,
 	DIRTYUNDERLINE = 1 << 15,
 };
 
