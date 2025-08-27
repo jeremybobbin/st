@@ -348,7 +348,6 @@ typedef struct {
 } DC;
 
 void xbell(void);
-void xclipcopy(void);
 void xdrawcursor(int, int, Pixel, int, int, Pixel);
 void xdrawline(Line, int, int, int);
 void xloadcols(void);
@@ -2037,7 +2036,7 @@ void strhandle(void) {
 				dec = base64dec(strescseq.args[2]);
 				if (dec) {
 					setsel(dec, CurrentTime);
-					xclipcopy();
+					clipcopy(NULL);
 				} else {
 					fprintf(stderr, "erresc: invalid base64\n");
 				}
@@ -3002,10 +3001,6 @@ void selnotify(XEvent *e) {
 	} while (rem > 0);
 
 	XDeleteProperty(xw.dpy, xw.win, (int)property);
-}
-
-void xclipcopy(void) {
-	clipcopy(NULL);
 }
 
 int xgeommasktogravity(int mask) {
