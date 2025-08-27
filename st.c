@@ -1243,10 +1243,6 @@ void csidump(void) {
 	putc('\n', stderr);
 }
 
-void csireset(void) {
-	memset(&csiescseq, 0, sizeof(csiescseq));
-}
-
 void csiparse(void) {
 	char *p = csiescseq.buf, *np;
 	long int v;
@@ -1338,16 +1334,6 @@ void tinsertblank(int n) {
 
 	memmove(&line[dst], &line[src], size * sizeof(Pixel));
 	tclearregion(src, term.c.y, dst - 1, term.c.y);
-}
-
-void tinsertblankline(int n) {
-	if (BETWEEN(term.c.y, term.top, term.bot))
-		tscrolldown(term.c.y, n);
-}
-
-void tdeleteline(int n) {
-	if (BETWEEN(term.c.y, term.top, term.bot))
-		tscrollup(term.c.y, n);
 }
 
 int tdefcolor(const int *attr, int *npar, int l) {
@@ -1859,14 +1845,16 @@ void csihandle(void) {
 		break;
 	case 'L':
 		DEFAULT(csiescseq.arg[0], 1);
-		tinsertblankline(csiescseq.arg[0]);
+		if (BETWEEN(term.c.y, term.top, term.bot))
+			tscrolldown(term.c.y, csiescseq.arg[0]);
 		break;
 	case 'l':
 		tsetmode(csiescseq.priv, 0, csiescseq.arg, csiescseq.narg);
 		break;
 	case 'M':
 		DEFAULT(csiescseq.arg[0], 1);
-		tdeleteline(csiescseq.arg[0]);
+		if (BETWEEN(term.c.y, term.top, term.bot))
+			tscrollup(term.c.y, csiescseq.arg[0]);
 		break;
 	case 'X':
 		DEFAULT(csiescseq.arg[0], 1);
@@ -2181,7 +2169,7 @@ void tcontrolcode(unsigned char ascii) {
 		}
 		break;
 	case '\033':
-		csireset();
+		memset(&csiescseq, 0, sizeof(csiescseq));
 		term.esc &= ~(ESC_CSI|ESC_ALTCHARSET|ESC_TEST);
 		term.esc |= ESC_START;
 		return;
@@ -2193,7 +2181,7 @@ void tcontrolcode(unsigned char ascii) {
 		tsetchar('?', &term.c.attr, term.c.x, term.c.y);
 		/* FALLTHROUGH */
 	case '\030':
-		csireset();
+		memset(&csiescseq, 0, sizeof(csiescseq));
 		break;
 	case '\005':
 	case '\000':
