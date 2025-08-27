@@ -1,4 +1,3 @@
-
 #include <ctype.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -32,8 +31,8 @@
 #define ESC_BUF_SIZ   (128*UTF_SIZ)
 #define ESC_ARG_SIZ   16
 #define CAR_PER_ARG   4
-#define STR_BUF_SIZ   ESC_BUF_SIZ
-#define STR_ARG_SIZ   ESC_ARG_SIZ
+#define XK_NO_MOD     0
+#define XK_SWITCH_MOD (1<<13|1<<14)
 
 #define ISCONTROLC0(c)		(BETWEEN(c, 0, 0x1f) || (c) == 0x7f)
 #define ISCONTROLC1(c)		(BETWEEN(c, 0x80, 0x9f))
@@ -53,8 +52,6 @@
 #define TIMEDIFF(t1, t2)	((t1.tv_sec-t2.tv_sec)*1000 + (t1.tv_nsec-t2.tv_nsec)/1E6)
 #define MODBIT(x, set, bit)	((set) ? ((x) |= (bit)) : ((x) &= ~(bit)))
 #define XK_ANY_MOD    UINT_MAX
-#define XK_NO_MOD     0
-#define XK_SWITCH_MOD (1<<13|1<<14)
 #define IS_TRUECOLOR(x)	(1 << 24 & (x))
 
 enum win_mode {
@@ -271,7 +268,7 @@ typedef struct {
 	char *buf;
 	size_t siz;
 	size_t len;
-	char *args[STR_ARG_SIZ];
+	char *args[ESC_ARG_SIZ];
 	int narg;
 } STREscape;
 
@@ -2001,7 +1998,7 @@ void strparse(void) {
 	if (*p == '\0')
 		return;
 
-	while (strescseq.narg < STR_ARG_SIZ) {
+	while (strescseq.narg < ESC_ARG_SIZ) {
 		strescseq.args[strescseq.narg++] = p;
 		while ((c = *p) != ';' && c != '\0')
 			++p;
@@ -2153,8 +2150,8 @@ void tstrsequence(unsigned char c) {
 		break;
 	}
 	strescseq = (STREscape){
-		.buf = xrealloc(strescseq.buf, STR_BUF_SIZ),
-		.siz = STR_BUF_SIZ,
+		.buf = xrealloc(strescseq.buf, ESC_BUF_SIZ),
+		.siz = ESC_BUF_SIZ,
 		.type = c,
 	};
 	term.esc |= ESC_STR;
