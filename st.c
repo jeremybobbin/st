@@ -352,7 +352,7 @@ extern char *termname, *utmp, *scroll, *stty_args, *vtiden;
 extern wchar_t *worddelimiters;
 
 extern int allowaltscreen, allowwindowops;
-extern unsigned int tabspaces, defaultfg, defaultbg, defaultcs;
+extern unsigned int tabspaces;
 extern float alpha, alphaUnfocused;
 
 void setsel(char *, Time);
@@ -988,8 +988,8 @@ void treset(void) {
 
 	term.c = (TCursor){{
 		.mode = NORMAL,
-		.fg = defaultfg,
-		.bg = defaultbg
+		.fg = 257,
+		.bg = 256
 	}, .x = 0, .y = 0, .state = CURSOR_DEFAULT};
 
 	memset(term.tabs, 0, term.col * sizeof(*term.tabs));
@@ -1267,8 +1267,8 @@ void tsetattr(const int *attr, int l) {
 				REVERSE    |
 				INVISIBLE  |
 				STRUCK     );
-			term.c.attr.fg = defaultfg;
-			term.c.attr.bg = defaultbg;
+			term.c.attr.fg = 257;
+			term.c.attr.bg = 256;
 			term.c.attr.ustyle = -1;
 			term.c.attr.ucolor[0] = -1;
 			term.c.attr.ucolor[1] = -1;
@@ -1333,14 +1333,14 @@ void tsetattr(const int *attr, int l) {
 				term.c.attr.fg = idx;
 			break;
 		case 39:
-			term.c.attr.fg = defaultfg;
+			term.c.attr.fg = 257;
 			break;
 		case 48:
 			if ((idx = tdefcolor(attr, &i, l)) >= 0)
 				term.c.attr.bg = idx;
 			break;
 		case 49:
-			term.c.attr.bg = defaultbg;
+			term.c.attr.bg = 256;
 			break;
 		case 58:
 			term.c.attr.ucolor[0] = csiescseq.carg[i][1];
@@ -1886,9 +1886,9 @@ void strhandle(void) {
 	char *p = NULL, *dec;
 	int j, narg, par;
 	const struct { int idx; char *str; } osc_table[] = {
-		{ defaultfg, "foreground" },
-		{ defaultbg, "background" },
-		{ defaultcs, "cursor" }
+		{ 257, "foreground" },
+		{ 256, "background" },
+		{ 258, "cursor" }
 	};
 
 	term.esc &= ~(ESC_STR_END|ESC_STR);
@@ -2528,8 +2528,7 @@ void draw(void) {
 	term.ocy = term.c.y;
 	XCopyArea(xw.dpy, xw.buf, xw.win, dc.gc, 0, 0, win.w, win.h, 0, 0);
 	XSetForeground(xw.dpy, dc.gc,
-			dc.col[(win.mode&(MODE_REVERSE))?
-				defaultfg : defaultbg].pixel);
+			dc.col[(win.mode&(MODE_REVERSE)) ? 257 : 256].pixel);
 	if (ocx != term.ocx || ocy != term.ocy) {
 
 		if (xw.ime.xic == NULL)
@@ -3009,7 +3008,7 @@ void brelease(XEvent *e) {
 }
 
 void xclear(int x1, int y1, int x2, int y2) {
-	XftDrawRect(xw.draw, &dc.col[(win.mode&(MODE_REVERSE))? defaultfg : defaultbg], x1, y1, x2-x1, y2-y1);
+	XftDrawRect(xw.draw, &dc.col[(win.mode&(MODE_REVERSE))? 257 : 256], x1, y1, x2-x1, y2-y1);
 }
 
 void xresize(int col, int row) {
@@ -3071,19 +3070,19 @@ int xloadcolor(int i, const char *name, XftColor *ncolor) {
 }
 
 void xloadalpha(void) {
-	xloadcolor(defaultbg, NULL, &dc.col[defaultbg]);
+	xloadcolor(256, NULL, &dc.col[256]);
 	float const usedAlpha = focused ? alpha : alphaUnfocused;
 	if (opt_alpha) alpha = strtof(opt_alpha, NULL);
-	dc.col[defaultbg].color.alpha = (unsigned short)(0xffff * usedAlpha);
-	dc.col[defaultbg].pixel &= 0x00FFFFFF;
-	dc.col[defaultbg].pixel |= (unsigned char)(0xff * usedAlpha) << 24;
+	dc.col[256].color.alpha = (unsigned short)(0xffff * usedAlpha);
+	dc.col[256].pixel &= 0x00FFFFFF;
+	dc.col[256].pixel |= (unsigned char)(0xff * usedAlpha) << 24;
 }
 
 void xloadcolors(void) {
 	static int loaded;
 
 	if (!loaded) {
-		dc.collen = 1 + (defaultbg = MAX(LEN(colorname), 256));
+		dc.collen = MAX(LEN(colorname), 256) + 1;
 		dc.col = xmalloc((dc.collen) * sizeof(XftColor));
 	}
 
@@ -3233,8 +3232,8 @@ void xinit(int cols, int rows) {
 	if (xw.gm & YNegative)
 		xw.t += DisplayHeight(xw.dpy, xw.scr) - win.h - 2;
 
-	xw.attrs.background_pixel = dc.col[defaultbg].pixel;
-	xw.attrs.border_pixel = dc.col[defaultbg].pixel;
+	xw.attrs.background_pixel = dc.col[256].pixel;
+	xw.attrs.border_pixel = dc.col[256].pixel;
 	xw.attrs.bit_gravity = NorthWestGravity;
 	xw.attrs.event_mask = FocusChangeMask | KeyPressMask | KeyReleaseMask
 		| ExposureMask | VisibilityChangeMask | StructureNotifyMask
@@ -3247,7 +3246,7 @@ void xinit(int cols, int rows) {
 	gcvalues.graphics_exposures = False;
 	xw.buf = XCreatePixmap(xw.dpy, xw.win, win.w, win.h, xw.depth);
 	dc.gc = XCreateGC(xw.dpy, xw.buf, GCGraphicsExposures, &gcvalues);
-	XSetForeground(xw.dpy, dc.gc, dc.col[defaultbg].pixel);
+	XSetForeground(xw.dpy, dc.gc, dc.col[256].pixel);
 	XFillRectangle(xw.dpy, xw.buf, dc.gc, 0, 0, win.w, win.h);
 
 	xw.specbuf = xmalloc(cols * sizeof(XftGlyphFontSpec));
@@ -3465,8 +3464,8 @@ void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Pixel base, int len, int
 		fg = &dc.col[base.fg + 8];
 
 	if ((win.mode&(MODE_REVERSE))) {
-		if (fg == &dc.col[defaultfg]) {
-			fg = &dc.col[defaultbg];
+		if (fg == &dc.col[257]) {
+			fg = &dc.col[256];
 		} else {
 			colfg.red = ~fg->color.red;
 			colfg.green = ~fg->color.green;
@@ -3477,8 +3476,8 @@ void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Pixel base, int len, int
 			fg = &revfg;
 		}
 
-		if (bg == &dc.col[defaultbg]) {
-			bg = &dc.col[defaultfg];
+		if (bg == &dc.col[256]) {
+			bg = &dc.col[257];
 		} else {
 			colbg.red = ~bg->color.red;
 			colbg.green = ~bg->color.green;
@@ -3713,21 +3712,21 @@ void xdrawcursor(int cx, int cy, Pixel g, int ox, int oy, Pixel og) {
 
 	if ((win.mode&(MODE_REVERSE))) {
 		g.mode |= REVERSE;
-		g.bg = defaultfg;
+		g.bg = 257;
 		if (selected(cx, cy)) {
-			drawcol = dc.col[defaultcs];
-			g.fg = defaultrcs;
+			drawcol = dc.col[258];
+			g.fg = 259;
 		} else {
-			drawcol = dc.col[defaultrcs];
-			g.fg = defaultcs;
+			drawcol = dc.col[259];
+			g.fg = 258;
 		}
 	} else {
 		if (selected(cx, cy)) {
-			g.fg = defaultfg;
-			g.bg = defaultrcs;
+			g.fg = 257;
+			g.bg = 259;
 		} else {
-			g.fg = defaultbg;
-			g.bg = defaultcs;
+			g.fg = 256;
+			g.bg = 258;
 		}
 		drawcol = dc.col[g.bg];
 	}
@@ -4165,9 +4164,8 @@ run:
 	XSetLocaleModifiers("");
 	cols = MAX(cols, 1);
 	rows = MAX(rows, 1);
-	defaultbg = MAX(LEN(colorname), 256);
 
-	term = (Term){ .c = { .attr = { .fg = defaultfg, .bg = defaultbg } } };
+	term = (Term){ .c = { .attr = { .fg = 257, .bg = 256 } } };
 	tresize(cols, rows);
 	treset();
 
