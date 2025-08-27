@@ -4,7 +4,7 @@
 
 include config.mk
 
-SRC = st.c base64.c
+SRC = st.c base64.c utf8.c
 OBJ = $(SRC:.c=.o)
 
 all: st
@@ -15,7 +15,9 @@ config.h:
 .c.o:
 	$(CC) $(STCFLAGS) -c $<
 
-st.o: config.h
+st.o: config.h base64.h utf8.h
+base64.o: base64.h
+utf8.o: utf8.h
 
 $(OBJ): config.mk
 
