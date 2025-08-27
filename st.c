@@ -40,7 +40,6 @@
 #define ISDELIM(u)		(u && wcschr(worddelimiters, u))
 #define TRUECOLOR(r,g,b)	(1 << 24 | (r) << 16 | (g) << 8 | (b))
 
-#define Glyph Glyph_
 #define MIN(a, b)		((a) < (b) ? (a) : (b))
 #define MAX(a, b)		((a) < (b) ? (b) : (a))
 #define LEN(a)			(sizeof(a) / sizeof(a)[0])
@@ -124,9 +123,9 @@ typedef struct {
 	unsigned int bg;
 	int ustyle;
 	int ucolor[3];
-} Glyph;
+} Pixel;
 
-typedef Glyph *Line;
+typedef Pixel *Line;
 
 typedef union {
 	int i;
@@ -215,7 +214,7 @@ enum escape_state {
 };
 
 typedef struct {
-	Glyph attr;
+	Pixel attr;
 	int x;
 	int y;
 	char state;
@@ -334,7 +333,6 @@ typedef struct {
 	struct timespec tclick2;
 } XSelection;
 
-#define Font Font_
 typedef struct {
 	int height;
 	int width;
@@ -347,18 +345,18 @@ typedef struct {
 	XftFont *match;
 	FcFontSet *set;
 	FcPattern *pattern;
-} Font;
+} FontStyle;
 
 typedef struct {
 	Color *col;
 	size_t collen;
-	Font font, bfont, ifont, ibfont;
+	FontStyle font, bfont, ifont, ibfont;
 	GC gc;
 } DC;
 
 void xbell(void);
 void xclipcopy(void);
-void xdrawcursor(int, int, Glyph, int, int, Glyph);
+void xdrawcursor(int, int, Pixel, int, int, Pixel);
 void xdrawline(Line, int, int, int);
 void xloadcols(void);
 int xsetcolorname(int, const char *);
@@ -629,7 +627,7 @@ void tsetdirtattr(int attr) {
 void selsnap(int *x, int *y, int direction) {
 	int newx, newy, xt, yt;
 	int delim, prevdelim;
-	const Glyph *gp, *prevgp;
+	const Pixel *gp, *prevgp;
 
 	switch (sel.snap) {
 	case SNAP_WORD:
@@ -782,7 +780,7 @@ int selected(int x, int y) {
 char *getsel(void) {
 	char *str, *ptr;
 	int y, bufsize, lastx, linelen;
-	const Glyph *gp, *last;
+	const Pixel *gp, *last;
 
 	if (sel.ob.x == -1)
 		return NULL;
@@ -1077,7 +1075,7 @@ void tcursor(int mode) {
 
 void tclearregion(int x1, int y1, int x2, int y2) {
 	int x, y, temp;
-	Glyph *gp;
+	Pixel *gp;
 
 	if (x1 > x2)
 		temp = x1, x1 = x2, x2 = temp;
@@ -1281,7 +1279,7 @@ void csiparse(void) {
 	csiescseq.mode[1] = (p < csiescseq.buf+csiescseq.len) ? *p : '\0';
 }
 
-void tsetchar(Rune u, const Glyph *attr, int x, int y) {
+void tsetchar(Rune u, const Pixel *attr, int x, int y) {
 	static const char *vt100_0[62] = {
 		"↑", "↓", "→", "←", "█", "▚", "☃",
 		0, 0, 0, 0, 0, 0, 0, 0,
@@ -1314,7 +1312,7 @@ void tsetchar(Rune u, const Glyph *attr, int x, int y) {
 
 void tdeletechar(int n) {
 	int dst, src, size;
-	Glyph *line;
+	Pixel *line;
 
 	LIMIT(n, 0, term.col - term.c.x);
 
@@ -1323,13 +1321,13 @@ void tdeletechar(int n) {
 	size = term.col - src;
 	line = term.line[term.c.y];
 
-	memmove(&line[dst], &line[src], size * sizeof(Glyph));
+	memmove(&line[dst], &line[src], size * sizeof(Pixel));
 	tclearregion(term.col-n, term.c.y, term.col-1, term.c.y);
 }
 
 void tinsertblank(int n) {
 	int dst, src, size;
-	Glyph *line;
+	Pixel *line;
 
 	LIMIT(n, 0, term.col - term.c.x);
 
@@ -1338,7 +1336,7 @@ void tinsertblank(int n) {
 	size = term.col - dst;
 	line = term.line[term.c.y];
 
-	memmove(&line[dst], &line[src], size * sizeof(Glyph));
+	memmove(&line[dst], &line[src], size * sizeof(Pixel));
 	tclearregion(src, term.c.y, dst - 1, term.c.y);
 }
 
@@ -1671,7 +1669,7 @@ void tprinter(char *s, size_t len) {
 
 void tdumpline(int n) {
 	char buf[UTF_SIZ];
-	const Glyph *bp, *end;
+	const Pixel *bp, *end;
 
 	bp = &term.line[n][0];
 	end = &bp[MIN(tlinelen(n), term.col) - 1];
@@ -2337,7 +2335,7 @@ void tputc(Rune u) {
 	char c[UTF_SIZ];
 	int control;
 	int width, len;
-	Glyph *gp;
+	Pixel *gp;
 
 	control = ISCONTROL(u);
 	if (u < 127 || !(term.mode&(MODE_UTF8))) {
@@ -2434,7 +2432,7 @@ check_control_code:
 	}
 
 	if ((term.mode&(MODE_INSERT)) && term.c.x+width < term.col) {
-		memmove(gp+width, gp, (term.col - term.c.x - width) * sizeof(Glyph));
+		memmove(gp+width, gp, (term.col - term.c.x - width) * sizeof(Pixel));
 		gp->mode &= ~ATTR_WIDE;
 	}
 
@@ -2499,13 +2497,13 @@ void tresize(int col, int row) {
 	term.tabs = xrealloc(term.tabs, col * sizeof(*term.tabs));
 
 	for (i = 0; i < minrow; i++) {
-		term.line[i] = xrealloc(term.line[i], col * sizeof(Glyph));
-		term.alt[i]  = xrealloc(term.alt[i],  col * sizeof(Glyph));
+		term.line[i] = xrealloc(term.line[i], col * sizeof(Pixel));
+		term.alt[i]  = xrealloc(term.alt[i],  col * sizeof(Pixel));
 	}
 
 	for (; i < row; i++) {
-		term.line[i] = xmalloc(col * sizeof(Glyph));
-		term.alt[i] = xmalloc(col * sizeof(Glyph));
+		term.line[i] = xmalloc(col * sizeof(Pixel));
+		term.alt[i] = xmalloc(col * sizeof(Pixel));
 	}
 	if (col > term.col) {
 		bp = term.tabs + term.col;
@@ -2538,12 +2536,12 @@ void tresize(int col, int row) {
 	term.c = c;
 }
 
-int xmakeglyphfontspecs(XftGlyphFontSpec *, const Glyph *, int, int, int);
-void xdrawglyphfontspecs(const XftGlyphFontSpec *, Glyph, int, int, int);
+int xmakeglyphfontspecs(XftGlyphFontSpec *, const Pixel *, int, int, int);
+void xdrawglyphfontspecs(const XftGlyphFontSpec *, Pixel, int, int, int);
 
 void xdrawline(Line line, int x1, int y1, int x2) {
 	int i, x, ox, numspecs;
-	Glyph base, new;
+	Pixel base, new;
 	XftGlyphFontSpec *specs = xw.specbuf;
 
 	numspecs = xmakeglyphfontspecs(specs, &line[x1], x2 - x1, x1, y1);
@@ -2601,7 +2599,7 @@ void ttysend(const Arg *arg) {
 	ttywrite(arg->s, strlen(arg->s), 1);
 }
 
-void xunloadfont(Font *f) {
+void xunloadfont(FontStyle *f) {
 	XftFontClose(xw.dpy, f->match);
 	FcPatternDestroy(f->pattern);
 	if (f->set)
@@ -2686,7 +2684,7 @@ void redraw(void) {
 	draw();
 }
 
-int xloadfont(Font *f, FcPattern *pattern) {
+int xloadfont(FontStyle *f, FcPattern *pattern) {
 	FcPattern *configured;
 	FcPattern *match;
 	FcResult result;
@@ -3436,10 +3434,10 @@ void xinit(int cols, int rows) {
 		xsel.xtarget = XA_STRING;
 }
 
-int xmakeglyphfontspecs(XftGlyphFontSpec *specs, const Glyph *glyphs, int len, int x, int y) {
+int xmakeglyphfontspecs(XftGlyphFontSpec *specs, const Pixel *glyphs, int len, int x, int y) {
 	float winx = borderpx + x * win.cw, winy = borderpx + y * win.ch, xp, yp;
 	unsigned short mode, prevmode = USHRT_MAX;
-	Font *font = &dc.font;
+	FontStyle *font = &dc.font;
 	int frcflags = FRC_NORMAL;
 	float runewidth = win.cw;
 	Rune rune;
@@ -3559,7 +3557,7 @@ static int rising(int x, int i, int w) {
 	) % 2;
 }
 
-void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Glyph base, int len, int x, int y) {
+void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Pixel base, int len, int x, int y) {
 	int charlen = len * ((base.mode & ATTR_WIDE) ? 2 : 1);
 	int winx = borderpx + x * win.cw, winy = borderpx + y * win.ch,
 	    width = charlen * win.cw;
@@ -3828,7 +3826,7 @@ void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Glyph base, int len, int
 	XftDrawSetClip(xw.draw, 0);
 }
 
-void xdrawglyph(Glyph g, int x, int y) {
+void xdrawglyph(Pixel g, int x, int y) {
 	int numspecs;
 	XftGlyphFontSpec spec;
 
@@ -3836,7 +3834,7 @@ void xdrawglyph(Glyph g, int x, int y) {
 	xdrawglyphfontspecs(&spec, g, numspecs, x, y);
 }
 
-void xdrawcursor(int cx, int cy, Glyph g, int ox, int oy, Glyph og) {
+void xdrawcursor(int cx, int cy, Pixel g, int ox, int oy, Pixel og) {
 	Color drawcol;
 
 	if (selected(ox, oy))
