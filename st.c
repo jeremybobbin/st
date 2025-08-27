@@ -2881,12 +2881,14 @@ void mousereport(XEvent *e) {
 }
 
 unsigned int buttonmask(unsigned int button) {
-	return button == Button1 ? Button1Mask
-	     : button == Button2 ? Button2Mask
-	     : button == Button3 ? Button3Mask
-	     : button == Button4 ? Button4Mask
-	     : button == Button5 ? Button5Mask
-	     : 0;
+	switch (button) {
+	case Button1: return Button1Mask;
+	case Button2: return Button2Mask;
+	case Button3: return Button3Mask;
+	case Button4: return Button4Mask;
+	case Button5: return Button5Mask;
+	default: return 0;
+	}
 }
 
 int mouseaction(XEvent *e, unsigned int release) {
