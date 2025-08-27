@@ -3443,8 +3443,9 @@ void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Pixel base, int len, int
 	if (base.mode & ATTR_ITALIC && base.mode & ATTR_BOLD) {
 		if (dc.font[ITALIC|BOLD].badslant || dc.font[ITALIC|BOLD].badweight)
 			base.fg = defaultattr;
-	} else if ((base.mode & ATTR_ITALIC && dc.font[ITALIC].badslant) ||
-	    (base.mode & ATTR_BOLD && dc.font[BOLD].badweight)) {
+	} else if ((base.mode & ATTR_ITALIC) && dc.font[ITALIC].badslant) {
+		base.fg = defaultattr;
+	} else if (base.mode & ATTR_BOLD && dc.font[BOLD].badweight) {
 		base.fg = defaultattr;
 	}
 
