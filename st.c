@@ -275,9 +275,7 @@ typedef struct {
 	Rune unicodep;
 } Fontcache;
 
-typedef XftDraw *Draw;
-typedef XftColor Color;
-typedef XftGlyphFontSpec GlyphFontSpec;
+typedef XftGlyphFontSpec XftGlyphFontSpec;
 
 typedef struct {
 	int tw, th;
@@ -293,7 +291,7 @@ typedef struct {
 	Colormap cmap;
 	Window win;
 	Drawable buf;
-	GlyphFontSpec *specbuf;
+	XftGlyphFontSpec *specbuf;
 	Atom wmdeletewin, netwmname, netwmiconname, netwmpid;
 	struct {
 		XIM xim;
@@ -301,7 +299,7 @@ typedef struct {
 		XPoint spot;
 		XVaNestedList spotlist;
 	} ime;
-	Draw draw;
+	XftDraw *draw;
 	Visual *vis;
 	XSetWindowAttributes attrs;
 	int scr;
@@ -333,7 +331,7 @@ typedef struct {
 } FontStyle;
 
 typedef struct {
-	Color *col;
+	XftColor *col;
 	size_t collen;
 	FontStyle font[(BOLD|ITALIC)+1];
 	GC gc;
@@ -3023,7 +3021,7 @@ void xresize(int col, int row) {
 	XftDrawChange(xw.draw, xw.buf);
 	xclear(0, 0, win.w, win.h);
 
-	xw.specbuf = xrealloc(xw.specbuf, col * sizeof(GlyphFontSpec));
+	xw.specbuf = xrealloc(xw.specbuf, col * sizeof(XftGlyphFontSpec));
 }
 
 void cresize(int width, int height) {
@@ -3048,7 +3046,7 @@ unsigned short sixd_to_16bit(int x) {
 	return x == 0 ? 0 : 0x3737 + 0x2828 * x;
 }
 
-int xloadcolor(int i, const char *name, Color *ncolor) {
+int xloadcolor(int i, const char *name, XftColor *ncolor) {
 	XRenderColor color = { .alpha = 0xffff };
 
 	if (!name) {
@@ -3086,7 +3084,7 @@ void xloadcolors(void) {
 
 	if (!loaded) {
 		dc.collen = 1 + (defaultbg = MAX(LEN(colorname), 256));
-		dc.col = xmalloc((dc.collen) * sizeof(Color));
+		dc.col = xmalloc((dc.collen) * sizeof(XftColor));
 	}
 
 	for (int i = 0; i+1 < dc.collen; ++i)
@@ -3102,7 +3100,7 @@ void xloadcolors(void) {
 }
 
 int xsetcolorname(int x, const char *name) {
-	Color ncolor;
+	XftColor ncolor;
 
 	if (!BETWEEN(x, 0, dc.collen - 1))
 		return 1;
@@ -3252,7 +3250,7 @@ void xinit(int cols, int rows) {
 	XSetForeground(xw.dpy, dc.gc, dc.col[defaultbg].pixel);
 	XFillRectangle(xw.dpy, xw.buf, dc.gc, 0, 0, win.w, win.h);
 
-	xw.specbuf = xmalloc(cols * sizeof(GlyphFontSpec));
+	xw.specbuf = xmalloc(cols * sizeof(XftGlyphFontSpec));
 
 	xw.draw = XftDrawCreate(xw.dpy, xw.buf, xw.vis, xw.cmap);
 
@@ -3427,7 +3425,7 @@ void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Pixel base, int len, int
 	int charlen = len * ((base.mode & WIDE) ? 2 : 1);
 	int winx = borderpx + x * win.cw, winy = borderpx + y * win.ch,
 	    width = charlen * win.cw;
-	Color *fg, *bg, *temp, revfg, revbg, truefg, truebg;
+	XftColor *fg, *bg, *temp, revfg, revbg, truefg, truebg;
 	XRenderColor colfg, colbg;
 	XRectangle r;
 
@@ -3535,7 +3533,7 @@ void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Pixel base, int len, int
 	XftDrawGlyphFontSpec(xw.draw, fg, specs, len);
 
 	if (base.mode & UNDERLINE) {
-		// Underline Color
+		// Underline XftColor
 		const int widthThreshold  = 28; // +1 width every widthThreshold px of font
 		int wlw = (win.ch / widthThreshold) + 1; // Wave Line Width
 		int linecolor;
@@ -3702,7 +3700,7 @@ void xdrawglyph(Pixel g, int x, int y) {
 }
 
 void xdrawcursor(int cx, int cy, Pixel g, int ox, int oy, Pixel og) {
-	Color drawcol;
+	XftColor drawcol;
 
 	if (selected(ox, oy))
 		og.mode ^= REVERSE;
