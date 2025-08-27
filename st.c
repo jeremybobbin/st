@@ -2599,11 +2599,13 @@ void xunloadfonts(void) {
 }
 
 void cresize(int, int);
-void xloadfonts(const char *, double);
+int xloadfonts(const char *, double);
 
 void zoomabs(const Arg *arg) {
 	xunloadfonts();
-	xloadfonts(usedfont, arg->f);
+	if (xloadfonts(usedfont, arg->f) == -1) {
+		die("can't open font %s\n", usedfont);
+	}
 	cresize(0, 0);
 	redraw();
 	xhints();
@@ -2724,7 +2726,7 @@ int xloadfont(FontStyle *f, FcPattern *pattern) {
 	return 0;
 }
 
-void xloadfonts(const char *fontstr, double fontsize) {
+int xloadfonts(const char *fontstr, double fontsize) {
 	FcPattern *pattern;
 	double fontval;
 
@@ -2734,7 +2736,7 @@ void xloadfonts(const char *fontstr, double fontsize) {
 		pattern = FcNameParse((const FcChar8 *)fontstr);
 
 	if (!pattern)
-		die("can't open font %s\n", fontstr);
+		return -1;
 
 	if (fontsize > 1) {
 		FcPatternDel(pattern, FC_PIXEL_SIZE);
@@ -2757,7 +2759,7 @@ void xloadfonts(const char *fontstr, double fontsize) {
 	}
 
 	if (xloadfont(&dc.font, pattern))
-		die("can't open font %s\n", fontstr);
+		return -1;
 
 	if (usedfontsize < 0) {
 		FcPatternGetDouble(dc.font.match->pattern, FC_PIXEL_SIZE, 0, &fontval);
@@ -2772,17 +2774,17 @@ void xloadfonts(const char *fontstr, double fontsize) {
 	FcPatternDel(pattern, FC_SLANT);
 	FcPatternAddInteger(pattern, FC_SLANT, FC_SLANT_ITALIC);
 	if (xloadfont(&dc.ifont, pattern))
-		die("can't open font %s\n", fontstr);
+		return -1;
 
 	FcPatternDel(pattern, FC_WEIGHT);
 	FcPatternAddInteger(pattern, FC_WEIGHT, FC_WEIGHT_BOLD);
 	if (xloadfont(&dc.ibfont, pattern))
-		die("can't open font %s\n", fontstr);
+		return -1;
 
 	FcPatternDel(pattern, FC_SLANT);
 	FcPatternAddInteger(pattern, FC_SLANT, FC_SLANT_ROMAN);
 	if (xloadfont(&dc.bfont, pattern))
-		die("can't open font %s\n", fontstr);
+		return -1;
 
 	FcPatternDestroy(pattern);
 }
@@ -3338,7 +3340,9 @@ void xinit(int cols, int rows) {
 		die("could not init fontconfig.\n");
 
 	usedfont = (opt_font == NULL)? font : opt_font;
-	xloadfonts(usedfont, 0);
+	if (xloadfonts(usedfont, 0) == -1) {
+		die("can't open font %s\n", usedfont);
+	}
 
 	xw.cmap = XCreateColormap(xw.dpy, parent, xw.vis, None);
 	xloadcols();
