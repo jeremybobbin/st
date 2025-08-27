@@ -342,7 +342,7 @@ typedef struct {
 void xbell(void);
 void xdrawcursor(int, int, Pixel, int, int, Pixel);
 void xdrawline(Line, int, int, int);
-void xloadcols(void);
+void xloadcolors(void);
 int xsetcolorname(int, const char *);
 void xsettitle(char *);
 void printscreen(const Arg *);
@@ -1954,7 +1954,7 @@ void strhandle(void) {
 				osc_color_response(j, 0, 1);
 			} else if (xsetcolorname(j, p)) {
 				if (par == 104 && narg <= 1) {
-					xloadcols();
+					xloadcolors();
 					return;
 				}
 				fprintf(stderr, "erresc: invalid color j=%d, p=%s\n", j, p ? p : "(null)");
@@ -2168,7 +2168,7 @@ int eschandle(unsigned char ascii) {
 	case 'c':
 		treset();
 		xsettitle(NULL);
-		xloadcols();
+		xloadcolors();
 		xsetmode(0, MODE_HIDE);
 		break;
 	case '=':
@@ -3081,7 +3081,7 @@ void xloadalpha(void) {
 	dc.col[defaultbg].pixel |= (unsigned char)(0xff * usedAlpha) << 24;
 }
 
-void xloadcols(void) {
+void xloadcolors(void) {
 	static int loaded;
 
 	if (!loaded) {
@@ -3226,7 +3226,7 @@ void xinit(int cols, int rows) {
 	}
 
 	xw.cmap = XCreateColormap(xw.dpy, parent, xw.vis, None);
-	xloadcols();
+	xloadcolors();
 
 	win.w = 2 * borderpx + cols * win.cw;
 	win.h = 2 * borderpx + rows * win.ch;
