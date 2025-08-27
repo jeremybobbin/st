@@ -3008,7 +3008,7 @@ void brelease(XEvent *e) {
 }
 
 void xclear(int x1, int y1, int x2, int y2) {
-	XftDrawRect(xw.draw, &dc.col[(win.mode&(MODE_REVERSE))? 257 : 256], x1, y1, x2-x1, y2-y1);
+	XftDrawRect(xw.draw, &dc.col[(win.mode&(MODE_REVERSE)) ? 257 : 256], x1, y1, x2-x1, y2-y1);
 }
 
 void xresize(int col, int row) {
@@ -3217,7 +3217,7 @@ void xinit(int cols, int rows) {
 	if (!FcInit())
 		die("could not init fontconfig.\n");
 
-	usedfont = (opt_font == NULL)? font : opt_font;
+	usedfont = (opt_font == NULL) ? font : opt_font;
 	if (xloadfonts(usedfont, 0) == -1) {
 		die("can't open font %s\n", usedfont);
 	}
@@ -3511,10 +3511,10 @@ void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Pixel base, int len, int
 		fg = bg;
 
 	if (x == 0) {
-		xclear(0, (y == 0)? 0 : winy, borderpx, winy + win.ch + ((winy + win.ch >= borderpx + win.th)? win.h : 0));
+		xclear(0, (y == 0) ? 0 : winy, borderpx, winy + win.ch + ((winy + win.ch >= borderpx + win.th) ? win.h : 0));
 	}
 	if (winx + width >= borderpx + win.tw) {
-		xclear(winx + width, (y == 0)? 0 : winy, win.w, ((winy + win.ch >= borderpx + win.th)? win.h : (winy + win.ch)));
+		xclear(winx + width, (y == 0) ? 0 : winy, win.w, ((winy + win.ch >= borderpx + win.th) ? win.h : (winy + win.ch)));
 	}
 	if (y == 0)
 		xclear(winx, 0, winx + width, borderpx);
