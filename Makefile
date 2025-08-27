@@ -4,7 +4,7 @@
 
 include config.mk
 
-SRC = st.c
+SRC = st.c base64.c
 OBJ = $(SRC:.c=.o)
 
 all: st
