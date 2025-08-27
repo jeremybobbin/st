@@ -474,7 +474,6 @@ char *xstrdup(const char *s) {
 	return p;
 }
 
-
 size_t utf8validate(Rune *u, size_t i) {
 	if (!BETWEEN(*u, utfmin[i], utfmax[i]) || BETWEEN(*u, 0xD800, 0xDFFF))
 		*u = UTF_INVALID;
@@ -727,7 +726,6 @@ void selsnap(int *x, int *y, int direction) {
 	}
 }
 
-
 void selnormalize(void) {
 	int i;
 
@@ -777,7 +775,6 @@ void selstart(int col, int row, int snap) {
 	tsetdirt(sel.nb.y, sel.ne.y);
 }
 
-
 void selextend(int col, int row, int type, int done) {
 	int oldey, oldex, oldsby, oldsey, oldtype;
 
@@ -804,7 +801,6 @@ void selextend(int col, int row, int type, int done) {
 
 	sel.mode = done ? SEL_IDLE : SEL_READY;
 }
-
 
 int selected(int x, int y) {
 	if (sel.mode == SEL_EMPTY || sel.ob.x == -1 ||
@@ -1165,7 +1161,6 @@ void tswapscreen(void) {
 	term.mode ^= MODE_ALTSCREEN;
 	tsetdirt(0, term.row-1);
 }
-
 
 void treset(void) {
 	unsigned int i;
@@ -2564,7 +2559,6 @@ check_control_code:
 	}
 }
 
-
 void tresize(int col, int row) {
 	int i;
 	int minrow = MIN(row, term.row);
@@ -2706,7 +2700,6 @@ void numlock(const Arg *dummy) {
 void ttysend(const Arg *arg) {
 	ttywrite(arg->s, strlen(arg->s), 1);
 }
-
 
 void xunloadfont(Font *f) {
 	XftFontClose(xw.dpy, f->match);
