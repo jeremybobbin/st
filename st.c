@@ -57,9 +57,6 @@
 #define XK_ANY_MOD    UINT_MAX
 #define XK_NO_MOD     0
 #define XK_SWITCH_MOD (1<<13|1<<14)
-#define RED(x)          (((x) & 0xff0000) >> 8)
-#define GREEN(x)        (((x) & 0x00ff00))
-#define BLUE(x)         (((x) & 0x0000ff) << 8)
 #define IS_TRUECOLOR(x)	(1 << 24 & (x))
 
 enum win_mode {
@@ -3752,9 +3749,9 @@ void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Glyph base, int len, int
 
 	if (IS_TRUECOLOR(base.fg)) {
 		colfg.alpha = 0xffff;
-		colfg.red = RED(base.fg);
-		colfg.green = GREEN(base.fg);
-		colfg.blue = BLUE(base.fg);
+		colfg.red   = (base.fg & 0xff0000 >> 8);
+		colfg.green = (base.fg & 0x00ff00);
+		colfg.blue  = (base.fg & 0x0000ff << 8);
 		XftColorAllocValue(xw.dpy, xw.vis, xw.cmap, &colfg, &truefg);
 		fg = &truefg;
 	} else {
@@ -3763,9 +3760,9 @@ void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Glyph base, int len, int
 
 	if (IS_TRUECOLOR(base.bg)) {
 		colbg.alpha = 0xffff;
-		colbg.green = GREEN(base.bg);
-		colbg.red = RED(base.bg);
-		colbg.blue = BLUE(base.bg);
+		colfg.red   = (base.bg & 0xff0000) >> 8;
+		colfg.green = (base.bg & 0x00ff00);
+		colfg.blue  = (base.bg & 0x0000ff) << 8;
 		XftColorAllocValue(xw.dpy, xw.vis, xw.cmap, &colbg, &truebg);
 		bg = &truebg;
 	} else {
