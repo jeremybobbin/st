@@ -198,13 +198,13 @@ enum charset {
 };
 
 enum escape_state {
-	ESC_START      = 1,
-	ESC_CSI        = 2,
-	ESC_STR        = 4,
-	ESC_ALTCHARSET = 8,
-	ESC_STR_END    = 16,
-	ESC_TEST       = 32,
-	ESC_UTF8       = 64,
+	ESC_START      = 1<<0,
+	ESC_CSI        = 1<<1,
+	ESC_STR        = 1<<2,
+	ESC_ALTCHARSET = 1<<3,
+	ESC_STR_END    = 1<<4,
+	ESC_TEST       = 1<<5,
+	ESC_UTF8       = 1<<6,
 };
 
 typedef struct {
