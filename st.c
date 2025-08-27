@@ -2,7 +2,6 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <locale.h>
-#include <math.h>
 #include <pwd.h>
 #include <stdint.h>
 #include <string.h>
@@ -2647,8 +2646,8 @@ int xloadfonts(const char *fontstr, double fontsize) {
 			defaultfontsize = fontval;
 	}
 
-	win.cw = ceilf(dc.font[NORMAL].width * cwscale);
-	win.ch = ceilf(dc.font[NORMAL].height * chscale);
+	win.cw = dc.font[NORMAL].width;
+	win.ch = dc.font[NORMAL].height;
 
 	FcPatternDel(pattern, FC_SLANT);
 	FcPatternAddInteger(pattern, FC_SLANT, FC_SLANT_ITALIC);
@@ -3688,7 +3687,7 @@ void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Pixel base, int len, int
 	}
 
 	if (base.mode & STRUCK) {
-		XftDrawRect(xw.draw, fg, winx, winy + 2 * dc.font[NORMAL].ascent * chscale / 3, width, 1);
+		XftDrawRect(xw.draw, fg, winx, winy + 2 * dc.font[NORMAL].ascent / 3, width, 1);
 	}
 
 	XftDrawSetClip(xw.draw, 0);
