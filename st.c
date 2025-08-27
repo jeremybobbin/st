@@ -83,20 +83,19 @@ enum resource_type {
 };
 
 enum glyph_attribute {
-	ATTR_NULL       = 0,
-	ATTR_BOLD       = 1 << 0,
-	ATTR_FAINT      = 1 << 1,
-	ATTR_ITALIC     = 1 << 2,
-	ATTR_UNDERLINE  = 1 << 3,
-	ATTR_BLINK      = 1 << 4,
-	ATTR_REVERSE    = 1 << 5,
-	ATTR_INVISIBLE  = 1 << 6,
-	ATTR_STRUCK     = 1 << 7,
-	ATTR_WRAP       = 1 << 8,
-	ATTR_WIDE       = 1 << 9,
-	ATTR_WDUMMY     = 1 << 10,
-	ATTR_BOLD_FAINT = ATTR_BOLD | ATTR_FAINT,
-	ATTR_DIRTYUNDERLINE = 1 << 15,
+	NORMAL       = 0,
+	BOLD       = 1 << 0,
+	ITALIC     = 1 << 1,
+	FAINT      = 1 << 2,
+	UNDERLINE  = 1 << 3,
+	BLINK      = 1 << 4,
+	REVERSE    = 1 << 5,
+	INVISIBLE  = 1 << 6,
+	STRUCK     = 1 << 7,
+	WRAP       = 1 << 8,
+	WIDE       = 1 << 9,
+	WDUMMY     = 1 << 10,
+	DIRTYUNDERLINE = 1 << 15,
 };
 
 enum selection_mode {
@@ -270,12 +269,6 @@ typedef struct {
 	size_t siz;
 	size_t len;
 } TBuffer;
-
-enum {
-	NORMAL = 0,
-	BOLD   = 1<<0,
-	ITALIC = 1<<1,
-};
 
 typedef struct {
 	XftFont *font;
@@ -462,7 +455,7 @@ ssize_t xwrite(int fd, const char *s, size_t len) {
 int tlinelen(int y) {
 	int i = term.col;
 
-	if (term.line[y][i - 1].mode & ATTR_WRAP)
+	if (term.line[y][i - 1].mode & WRAP)
 		return i;
 
 	while (i > 0 && term.line[y][i - 1].u == ' ')
@@ -530,7 +523,7 @@ void selsnap(int *x, int *y, int direction) {
 					yt = *y, xt = *x;
 				else
 					yt = newy, xt = newx;
-				if (!(term.line[yt][xt].mode & ATTR_WRAP))
+				if (!(term.line[yt][xt].mode & WRAP))
 					break;
 			}
 
@@ -539,7 +532,7 @@ void selsnap(int *x, int *y, int direction) {
 
 			gp = &term.line[newy][newx];
 			delim = ISDELIM(gp->u);
-			if (!(gp->mode & ATTR_WDUMMY) && (delim != prevdelim
+			if (!(gp->mode & WDUMMY) && (delim != prevdelim
 					|| (delim && gp->u != prevgp->u)))
 				break;
 
@@ -555,14 +548,14 @@ void selsnap(int *x, int *y, int direction) {
 		if (direction < 0) {
 			for (; *y > 0; *y += direction) {
 				if (!(term.line[*y-1][term.col-1].mode
-						& ATTR_WRAP)) {
+						& WRAP)) {
 					break;
 				}
 			}
 		} else if (direction > 0) {
 			for (; *y < term.row-1; *y += direction) {
 				if (!(term.line[*y][term.col-1].mode
-						& ATTR_WRAP)) {
+						& WRAP)) {
 					break;
 				}
 			}
@@ -689,14 +682,14 @@ char *getsel(void) {
 			--last;
 
 		for ( ; gp <= last; ++gp) {
-			if (gp->mode & ATTR_WDUMMY)
+			if (gp->mode & WDUMMY)
 				continue;
 
 			ptr += utf8encode(gp->u, ptr);
 		}
 
 		if ((y < sel.ne.y || lastx >= linelen) &&
-		    (!(last->mode & ATTR_WRAP) || sel.type == SEL_RECTANGULAR))
+		    (!(last->mode & WRAP) || sel.type == SEL_RECTANGULAR))
 			*ptr++ = '\n';
 	}
 	*ptr = 0;
@@ -997,7 +990,7 @@ void treset(void) {
 	unsigned int i;
 
 	term.c = (TCursor){{
-		.mode = ATTR_NULL,
+		.mode = NORMAL,
 		.fg = defaultfg,
 		.bg = defaultbg
 	}, .x = 0, .y = 0, .state = CURSOR_DEFAULT};
@@ -1174,14 +1167,14 @@ void tsetchar(Rune u, const Pixel *attr, int x, int y) {
 	   BETWEEN(u, 0x41, 0x7e) && vt100_0[u - 0x41])
 		utf8decode(vt100_0[u - 0x41], &u, UTF_SIZ);
 
-	if (term.line[y][x].mode & ATTR_WIDE) {
+	if (term.line[y][x].mode & WIDE) {
 		if (x+1 < term.col) {
 			term.line[y][x+1].u = ' ';
-			term.line[y][x+1].mode &= ~ATTR_WDUMMY;
+			term.line[y][x+1].mode &= ~WDUMMY;
 		}
-	} else if (term.line[y][x].mode & ATTR_WDUMMY) {
+	} else if (term.line[y][x].mode & WDUMMY) {
 		term.line[y][x-1].u = ' ';
-		term.line[y][x-1].mode &= ~ATTR_WIDE;
+		term.line[y][x-1].mode &= ~WIDE;
 	}
 
 	term.dirty[y] = 1;
@@ -1269,14 +1262,14 @@ void tsetattr(const int *attr, int l) {
 		switch (attr[i]) {
 		case 0:
 			term.c.attr.mode &= ~(
-				ATTR_BOLD       |
-				ATTR_FAINT      |
-				ATTR_ITALIC     |
-				ATTR_UNDERLINE  |
-				ATTR_BLINK      |
-				ATTR_REVERSE    |
-				ATTR_INVISIBLE  |
-				ATTR_STRUCK     );
+				BOLD       |
+				FAINT      |
+				ITALIC     |
+				UNDERLINE  |
+				BLINK      |
+				REVERSE    |
+				INVISIBLE  |
+				STRUCK     );
 			term.c.attr.fg = defaultfg;
 			term.c.attr.bg = defaultbg;
 			term.c.attr.ustyle = -1;
@@ -1285,58 +1278,58 @@ void tsetattr(const int *attr, int l) {
 			term.c.attr.ucolor[2] = -1;
 			break;
 		case 1:
-			term.c.attr.mode |= ATTR_BOLD;
+			term.c.attr.mode |= BOLD;
 			break;
 		case 2:
-			term.c.attr.mode |= ATTR_FAINT;
+			term.c.attr.mode |= FAINT;
 			break;
 		case 3:
-			term.c.attr.mode |= ATTR_ITALIC;
+			term.c.attr.mode |= ITALIC;
 			break;
 		case 4:
 			term.c.attr.ustyle = csiescseq.carg[i][0];
 
 			if (term.c.attr.ustyle != 0)
-				term.c.attr.mode |= ATTR_UNDERLINE;
+				term.c.attr.mode |= UNDERLINE;
 			else
-				term.c.attr.mode &= ~ATTR_UNDERLINE;
+				term.c.attr.mode &= ~UNDERLINE;
 
-			term.c.attr.mode ^= ATTR_DIRTYUNDERLINE;
+			term.c.attr.mode ^= DIRTYUNDERLINE;
 			break;
 		case 5:
 			/* FALLTHROUGH */
 		case 6:
-			term.c.attr.mode |= ATTR_BLINK;
+			term.c.attr.mode |= BLINK;
 			break;
 		case 7:
-			term.c.attr.mode |= ATTR_REVERSE;
+			term.c.attr.mode |= REVERSE;
 			break;
 		case 8:
-			term.c.attr.mode |= ATTR_INVISIBLE;
+			term.c.attr.mode |= INVISIBLE;
 			break;
 		case 9:
-			term.c.attr.mode |= ATTR_STRUCK;
+			term.c.attr.mode |= STRUCK;
 			break;
 		case 22:
-			term.c.attr.mode &= ~(ATTR_BOLD | ATTR_FAINT);
+			term.c.attr.mode &= ~(BOLD | FAINT);
 			break;
 		case 23:
-			term.c.attr.mode &= ~ATTR_ITALIC;
+			term.c.attr.mode &= ~ITALIC;
 			break;
 		case 24:
-			term.c.attr.mode &= ~ATTR_UNDERLINE;
+			term.c.attr.mode &= ~UNDERLINE;
 			break;
 		case 25:
-			term.c.attr.mode &= ~ATTR_BLINK;
+			term.c.attr.mode &= ~BLINK;
 			break;
 		case 27:
-			term.c.attr.mode &= ~ATTR_REVERSE;
+			term.c.attr.mode &= ~REVERSE;
 			break;
 		case 28:
-			term.c.attr.mode &= ~ATTR_INVISIBLE;
+			term.c.attr.mode &= ~INVISIBLE;
 			break;
 		case 29:
-			term.c.attr.mode &= ~ATTR_STRUCK;
+			term.c.attr.mode &= ~STRUCK;
 			break;
 		case 38:
 			if ((idx = tdefcolor(attr, &i, l)) >= 0)
@@ -1356,13 +1349,13 @@ void tsetattr(const int *attr, int l) {
 			term.c.attr.ucolor[0] = csiescseq.carg[i][1];
 			term.c.attr.ucolor[1] = csiescseq.carg[i][2];
 			term.c.attr.ucolor[2] = csiescseq.carg[i][3];
-			term.c.attr.mode ^= ATTR_DIRTYUNDERLINE;
+			term.c.attr.mode ^= DIRTYUNDERLINE;
 			break;
 		case 59:
 			term.c.attr.ucolor[0] = -1;
 			term.c.attr.ucolor[1] = -1;
 			term.c.attr.ucolor[2] = -1;
-			term.c.attr.mode ^= ATTR_DIRTYUNDERLINE;
+			term.c.attr.mode ^= DIRTYUNDERLINE;
 			break;
 		default:
 			if (BETWEEN(attr[i], 30, 37)) {
@@ -2297,14 +2290,14 @@ check_control_code:
 
 	gp = &term.line[term.c.y][term.c.x];
 	if ((term.mode&(MODE_WRAP)) && (term.c.state & CURSOR_WRAPNEXT)) {
-		gp->mode |= ATTR_WRAP;
+		gp->mode |= WRAP;
 		tnewline(1);
 		gp = &term.line[term.c.y][term.c.x];
 	}
 
 	if ((term.mode&(MODE_INSERT)) && term.c.x+width < term.col) {
 		memmove(gp+width, gp, (term.col - term.c.x - width) * sizeof(Pixel));
-		gp->mode &= ~ATTR_WIDE;
+		gp->mode &= ~WIDE;
 	}
 
 	if (term.c.x+width > term.col) {
@@ -2319,14 +2312,14 @@ check_control_code:
 	term.lastc = u;
 
 	if (width == 2) {
-		gp->mode |= ATTR_WIDE;
+		gp->mode |= WIDE;
 		if (term.c.x+1 < term.col) {
-			if (gp[1].mode == ATTR_WIDE && term.c.x+2 < term.col) {
+			if (gp[1].mode == WIDE && term.c.x+2 < term.col) {
 				gp[2].u = ' ';
-				gp[2].mode &= ~ATTR_WDUMMY;
+				gp[2].mode &= ~WDUMMY;
 			}
 			gp[1].u = '\0';
-			gp[1].mode = ATTR_WDUMMY;
+			gp[1].mode = WDUMMY;
 		}
 	}
 	if (term.c.x+width < term.col) {
@@ -2419,10 +2412,10 @@ void xdrawline(Line line, int x1, int y1, int x2) {
 	i = ox = 0;
 	for (x = x1; x < x2 && i < numspecs; x++) {
 		new = line[x];
-		if (new.mode == ATTR_WDUMMY)
+		if (new.mode == WDUMMY)
 			continue;
 		if (selected(x, y1))
-			new.mode ^= ATTR_REVERSE;
+			new.mode ^= REVERSE;
 		if (i > 0 && ATTRCMP(base, new)) {
 			xdrawglyphfontspecs(specs, base, i, ox, y1);
 			specs += i;
@@ -2527,9 +2520,9 @@ void draw(void) {
 
 	LIMIT(term.ocx, 0, term.col-1);
 	LIMIT(term.ocy, 0, term.row-1);
-	if (term.line[term.ocy][term.ocx].mode & ATTR_WDUMMY)
+	if (term.line[term.ocy][term.ocx].mode & WDUMMY)
 		term.ocx--;
-	if (term.line[term.c.y][cx].mode & ATTR_WDUMMY)
+	if (term.line[term.c.y][cx].mode & WDUMMY)
 		cx--;
 
 	drawregion(0, 0, term.col, term.row);
@@ -3327,21 +3320,21 @@ int xmakeglyphfontspecs(XftGlyphFontSpec *specs, const Pixel *glyphs, int len, i
 		rune = glyphs[i].u;
 		mode = glyphs[i].mode;
 
-		if (mode == ATTR_WDUMMY)
+		if (mode == WDUMMY)
 			continue;
 
 		if (prevmode != mode) {
 			prevmode = mode;
 			font = &dc.font[NORMAL];
 			frcflags = NORMAL;
-			runewidth = win.cw * ((mode & ATTR_WIDE) ? 2.0f : 1.0f);
-			if ((mode & ATTR_ITALIC) && (mode & ATTR_BOLD)) {
+			runewidth = win.cw * ((mode & WIDE) ? 2.0f : 1.0f);
+			if ((mode & ITALIC) && (mode & BOLD)) {
 				font = &dc.font[ITALIC|BOLD];
 				frcflags = ITALIC|BOLD;
-			} else if (mode & ATTR_ITALIC) {
+			} else if (mode & ITALIC) {
 				font = &dc.font[ITALIC];
 				frcflags = ITALIC;
-			} else if (mode & ATTR_BOLD) {
+			} else if (mode & BOLD) {
 				font = &dc.font[BOLD];
 				frcflags = BOLD;
 			}
@@ -3432,7 +3425,7 @@ static int rising(int x, int i, int w) {
 }
 
 void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Pixel base, int len, int x, int y) {
-	int charlen = len * ((base.mode & ATTR_WIDE) ? 2 : 1);
+	int charlen = len * ((base.mode & WIDE) ? 2 : 1);
 	int winx = borderpx + x * win.cw, winy = borderpx + y * win.ch,
 	    width = charlen * win.cw;
 	Color *fg, *bg, *temp, revfg, revbg, truefg, truebg;
@@ -3440,12 +3433,12 @@ void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Pixel base, int len, int
 	XRectangle r;
 
 	/* fallback on color display for attributes not supported by the font */
-	if (base.mode & ATTR_ITALIC && base.mode & ATTR_BOLD) {
+	if (base.mode & ITALIC && base.mode & BOLD) {
 		if (dc.font[ITALIC|BOLD].badslant || dc.font[ITALIC|BOLD].badweight)
 			base.fg = defaultattr;
-	} else if ((base.mode & ATTR_ITALIC) && dc.font[ITALIC].badslant) {
+	} else if ((base.mode & ITALIC) && dc.font[ITALIC].badslant) {
 		base.fg = defaultattr;
-	} else if (base.mode & ATTR_BOLD && dc.font[BOLD].badweight) {
+	} else if (base.mode & BOLD && dc.font[BOLD].badweight) {
 		base.fg = defaultattr;
 	}
 
@@ -3471,7 +3464,7 @@ void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Pixel base, int len, int
 		bg = &dc.col[base.bg];
 	}
 
-	if ((base.mode & ATTR_BOLD_FAINT) == ATTR_BOLD && BETWEEN(base.fg, 0, 7))
+	if (base.mode & (BOLD|FAINT) == BOLD && BETWEEN(base.fg, 0, 7))
 		fg = &dc.col[base.fg + 8];
 
 	if ((win.mode&(MODE_REVERSE))) {
@@ -3500,7 +3493,7 @@ void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Pixel base, int len, int
 		}
 	}
 
-	if ((base.mode & ATTR_BOLD_FAINT) == ATTR_FAINT) {
+	if (base.mode & (BOLD|FAINT) == FAINT) {
 		colfg.red = fg->color.red / 2;
 		colfg.green = fg->color.green / 2;
 		colfg.blue = fg->color.blue / 2;
@@ -3509,16 +3502,16 @@ void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Pixel base, int len, int
 		fg = &revfg;
 	}
 
-	if (base.mode & ATTR_REVERSE) {
+	if (base.mode & REVERSE) {
 		temp = fg;
 		fg = bg;
 		bg = temp;
 	}
 
-	if (base.mode & ATTR_BLINK && win.mode & MODE_BLINK)
+	if (base.mode & BLINK && win.mode & MODE_BLINK)
 		fg = bg;
 
-	if (base.mode & ATTR_INVISIBLE)
+	if (base.mode & INVISIBLE)
 		fg = bg;
 
 	if (x == 0) {
@@ -3542,14 +3535,14 @@ void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Pixel base, int len, int
 
 	XftDrawGlyphFontSpec(xw.draw, fg, specs, len);
 
-	if (base.mode & ATTR_UNDERLINE) {
+	if (base.mode & UNDERLINE) {
 		// Underline Color
 		const int widthThreshold  = 28; // +1 width every widthThreshold px of font
 		int wlw = (win.ch / widthThreshold) + 1; // Wave Line Width
 		int linecolor;
 		if ((base.ucolor[0] >= 0) &&
-			!(base.mode & ATTR_BLINK && win.mode & MODE_BLINK) &&
-			!(base.mode & ATTR_INVISIBLE)
+			!(base.mode & BLINK && win.mode & MODE_BLINK) &&
+			!(base.mode & INVISIBLE)
 		) {
 			// Special color for underline
 			// Index
@@ -3694,7 +3687,7 @@ void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Pixel base, int len, int
 		XFreeGC(xw.dpy, ugc);
 	}
 
-	if (base.mode & ATTR_STRUCK) {
+	if (base.mode & STRUCK) {
 		XftDrawRect(xw.draw, fg, winx, winy + 2 * dc.font[NORMAL].ascent * chscale / 3, width, 1);
 	}
 
@@ -3713,16 +3706,16 @@ void xdrawcursor(int cx, int cy, Pixel g, int ox, int oy, Pixel og) {
 	Color drawcol;
 
 	if (selected(ox, oy))
-		og.mode ^= ATTR_REVERSE;
+		og.mode ^= REVERSE;
 	xdrawglyph(og, ox, oy);
 
 	if ((win.mode&(MODE_HIDE)))
 		return;
 
-	g.mode &= ATTR_BOLD|ATTR_ITALIC|ATTR_UNDERLINE|ATTR_STRUCK|ATTR_WIDE;
+	g.mode &= BOLD|ITALIC|UNDERLINE|STRUCK|WIDE;
 
 	if ((win.mode&(MODE_REVERSE))) {
-		g.mode |= ATTR_REVERSE;
+		g.mode |= REVERSE;
 		g.bg = defaultfg;
 		if (selected(cx, cy)) {
 			drawcol = dc.col[defaultcs];
@@ -4074,10 +4067,10 @@ void run(void) {
 			ttyread();
 		}
 
-		if (blinktimeout && (tattrset(ATTR_BLINK) || (1 & win.cursor))) {
+		if (blinktimeout && (tattrset(BLINK) || (1 & win.cursor))) {
 			if (n == 0 || (TIMEDIFF(now, lastblink)) > blinktimeout) {
 				win.mode ^= MODE_BLINK;
-				tsetdirtattr(ATTR_BLINK);
+				tsetdirtattr(BLINK);
 				timeout = blinktimeout;
 				lastblink = now;
 			} else {
