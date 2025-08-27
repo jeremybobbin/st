@@ -335,7 +335,6 @@ typedef struct {
 	GC gc;
 } DC;
 
-void xbell(void);
 void xdrawcursor(int, int, Pixel, int, int, Pixel);
 void xdrawline(Line, int, int, int);
 void xloadcolors(void);
@@ -1096,7 +1095,7 @@ void csidump(void) {
 	size_t i;
 	unsigned int c;
 
-	fprintf(stderr, "ESC[");
+	fprintf(stderr, "\nESC[");
 	for (i = 0; i < csiescseq.len; i++) {
 		c = csiescseq.buf[i] & 0xff;
 		if (isprint(c)) {
@@ -2014,6 +2013,16 @@ void tstrsequence(unsigned char c) {
 	term.esc |= ESC_STR;
 }
 
+void xseturgency(int add) {
+	XWMHints *h = XGetWMHints(xw.dpy, xw.win);
+
+	MODBIT(h->flags, add, XUrgencyHint);
+	XSetWMHints(xw.dpy, xw.win, h);
+	XFree(h);
+}
+
+extern int bellvolume;
+
 void tcontrolcode(unsigned char ascii) {
 	switch (ascii) {
 	case '\t':
@@ -2036,7 +2045,10 @@ void tcontrolcode(unsigned char ascii) {
 
 			strhandle();
 		} else {
-			xbell();
+			if (!((win.mode&(MODE_FOCUSED))))
+				xseturgency(1);
+			if (bellvolume)
+				XkbBell(xw.dpy, xw.win, bellvolume, (Atom)NULL);
 		}
 		break;
 	case '\033':
@@ -3157,7 +3169,7 @@ void xinit(int cols, int rows) {
 	Cursor cursor;
 	Window parent;
 	pid_t thispid = getpid();
-	XColor xmousefg, xmousebg;
+	XColor fg, bg;
 	XVisualInfo vis;
 
 	// Xresources
@@ -3258,19 +3270,19 @@ void xinit(int cols, int rows) {
 	cursor = XCreateFontCursor(xw.dpy, mouseshape);
 	XDefineCursor(xw.dpy, xw.win, cursor);
 
-	if (XParseColor(xw.dpy, xw.cmap, colorname[mousefg], &xmousefg) == 0) {
-		xmousefg.red   = 0xffff;
-		xmousefg.green = 0xffff;
-		xmousefg.blue  = 0xffff;
+	if (XParseColor(xw.dpy, xw.cmap, colorname[259], &fg) == 0) {
+		fg.red   = 0xffff;
+		fg.green = 0xffff;
+		fg.blue  = 0xffff;
 	}
 
-	if (XParseColor(xw.dpy, xw.cmap, colorname[mousebg], &xmousebg) == 0) {
-		xmousebg.red   = 0x0000;
-		xmousebg.green = 0x0000;
-		xmousebg.blue  = 0x0000;
+	if (XParseColor(xw.dpy, xw.cmap, colorname[258], &bg) == 0) {
+		bg.red   = 0x0000;
+		bg.green = 0x0000;
+		bg.blue  = 0x0000;
 	}
 
-	XRecolorCursor(xw.dpy, cursor, &xmousefg, &xmousebg);
+	XRecolorCursor(xw.dpy, cursor, &fg, &bg);
 
 	xw.wmdeletewin = XInternAtom(xw.dpy, "WM_DELETE_WINDOW", False);
 	xw.netwmname = XInternAtom(xw.dpy, "_NET_WM_NAME", False);
@@ -3436,7 +3448,7 @@ void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Pixel base, int len, int
 		base.fg = defaultattr;
 	}
 
-	if (IS_TRUECOLOR(base.fg)) {
+	if (base.fg < 0 || base.fg >= LEN(colorname)) {
 		colfg.alpha = 0xffff;
 		colfg.red   = (base.fg & 0xff0000 >> 8);
 		colfg.green = (base.fg & 0x00ff00);
@@ -3447,7 +3459,7 @@ void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Pixel base, int len, int
 		fg = &dc.col[base.fg];
 	}
 
-	if (IS_TRUECOLOR(base.bg)) {
+	if (base.bg < 0 || base.bg >= LEN(colorname)) {
 		colbg.alpha = 0xffff;
 		colfg.red   = (base.bg & 0xff0000) >> 8;
 		colfg.green = (base.bg & 0x00ff00);
@@ -3802,21 +3814,6 @@ void xsettitle(char *p) {
 	XSetWMName(xw.dpy, xw.win, &prop);
 	XSetTextProperty(xw.dpy, xw.win, &prop, xw.netwmname);
 	XFree(prop.value);
-}
-
-void xseturgency(int add) {
-	XWMHints *h = XGetWMHints(xw.dpy, xw.win);
-
-	MODBIT(h->flags, add, XUrgencyHint);
-	XSetWMHints(xw.dpy, xw.win, h);
-	XFree(h);
-}
-
-void xbell(void) {
-	if (!((win.mode&(MODE_FOCUSED))))
-		xseturgency(1);
-	if (bellvolume)
-		XkbBell(xw.dpy, xw.win, bellvolume, (Atom)NULL);
 }
 
 void focus(XEvent *ev) {
