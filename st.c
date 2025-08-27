@@ -275,8 +275,6 @@ typedef struct {
 	Rune unicodep;
 } Fontcache;
 
-typedef XftGlyphFontSpec XftGlyphFontSpec;
-
 typedef struct {
 	int tw, th;
 	int w, h;
