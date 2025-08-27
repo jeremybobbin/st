@@ -3912,7 +3912,6 @@ void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Glyph base, int len, int
 			int wy = winy + win.ch - dc.font.descent;
 
 #if UNDERCURL_STYLE == UNDERCURL_CURLY
-#error OK
 			// Draw waves
 			int narcs = charlen * 2 + 1;
 			XArc *arcs = xmalloc(sizeof(XArc) * narcs);
