@@ -386,7 +386,6 @@ void xdrawline(Line, int, int, int);
 void xloadcols(void);
 int xsetcolorname(int, const char *);
 void xsettitle(char *);
-void xsetsel(char *);
 void printscreen(const Arg *);
 void printsel(const Arg *);
 void sendbreak(const Arg *);
@@ -2112,7 +2111,7 @@ void strhandle(void) {
 			if (narg > 2 && allowwindowops) {
 				dec = base64dec(strescseq.args[2]);
 				if (dec) {
-					xsetsel(dec);
+					setsel(dec, CurrentTime);
 					xclipcopy();
 				} else {
 					fprintf(stderr, "erresc: invalid base64\n");
@@ -3274,10 +3273,6 @@ void setsel(char *str, Time t) {
 	XSetSelectionOwner(xw.dpy, XA_PRIMARY, xw.win, t);
 	if (XGetSelectionOwner(xw.dpy, XA_PRIMARY) != xw.win)
 		selclear();
-}
-
-void xsetsel(char *str) {
-	setsel(str, CurrentTime);
 }
 
 void brelease(XEvent *e) {
