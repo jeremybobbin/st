@@ -1,4 +1,4 @@
-/* See LICENSE for license details. */
+
 #include <ctype.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -27,7 +27,6 @@
  #include <libutil.h>
 #endif
 
-/* Arbitrary sizes */
 #define UTF_INVALID   0xFFFD
 #define UTF_SIZ       4
 #define ESC_BUF_SIZ   (128*UTF_SIZ)
@@ -36,7 +35,6 @@
 #define STR_BUF_SIZ   ESC_BUF_SIZ
 #define STR_ARG_SIZ   ESC_ARG_SIZ
 
-/* macros */
 #define ISCONTROLC0(c)		(BETWEEN(c, 0, 0x1f) || (c) == 0x7f)
 #define ISCONTROLC1(c)		(BETWEEN(c, 0x80, 0x9f))
 #define ISCONTROL(c)		(ISCONTROLC0(c) || ISCONTROLC1(c))
@@ -81,7 +79,6 @@ enum win_mode {
 	MODE_MOUSE       = MODE_MOUSEBTN|MODE_MOUSEMOTION|MODE_MOUSEX10|MODE_MOUSEMANY,
 };
 
-/* Xresources preferences */
 enum resource_type {
 	STRING,
 	INTEGER,
@@ -124,12 +121,12 @@ enum selection_snap {
 typedef uint_least32_t Rune;
 
 typedef struct {
-	Rune u;               /* character code */
-	unsigned short mode;  /* attribute flags */
-	unsigned int fg;      /* foreground  */
-	unsigned int bg;      /* background  */
-	int ustyle;	      /* underline style */
-	int ucolor[3];        /* underline color */
+	Rune u;
+	unsigned short mode;
+	unsigned int fg;
+	unsigned int bg;
+	int ustyle;
+	int ucolor[3];
 } Glyph;
 
 typedef Glyph *Line;
@@ -142,7 +139,6 @@ typedef union {
 	const char *s;
 } Arg;
 
-/* types used in config.h */
 typedef struct {
 	unsigned int mod;
 	KeySym keysym;
@@ -162,9 +158,9 @@ typedef struct {
 	KeySym k;
 	unsigned int mask;
 	char *s;
-	/* three-valued logic variables: 0 indifferent, 1 on, -1 off */
-	signed char appkey;    /* application keypad */
-	signed char appcursor; /* application cursor */
+
+	signed char appkey;
+	signed char appcursor;
 } Key;
 
 typedef struct {
@@ -173,7 +169,6 @@ typedef struct {
 	void *dst;
 } Resource;
 
-/* Undercurl slope types */
 enum undercurl_slope_type {
 	UNDERCURL_SLOPE_ASCENDING = 0,
 	UNDERCURL_SLOPE_TOP_CAP = 1,
@@ -215,15 +210,15 @@ enum charset {
 enum escape_state {
 	ESC_START      = 1,
 	ESC_CSI        = 2,
-	ESC_STR        = 4,  /* DCS, OSC, PM, APC */
+	ESC_STR        = 4,
 	ESC_ALTCHARSET = 8,
-	ESC_STR_END    = 16, /* a final string was encountered */
-	ESC_TEST       = 32, /* Enter in test mode */
+	ESC_STR_END    = 16,
+	ESC_TEST       = 32,
 	ESC_UTF8       = 64,
 };
 
 typedef struct {
-	Glyph attr; /* current char attributes */
+	Glyph attr;
 	int x;
 	int y;
 	char state;
@@ -233,13 +228,7 @@ typedef struct {
 	int mode;
 	int type;
 	int snap;
-	/*
-	 * Selection variables:
-	 * nb – normalized coordinates of the beginning of the selection
-	 * ne – normalized coordinates of the end of the selection
-	 * ob – original coordinates of the beginning of the selection
-	 * oe – original coordinates of the end of the selection
-	 */
+
 	struct {
 		int x, y;
 	} nb, ne, ob, oe;
@@ -247,57 +236,51 @@ typedef struct {
 	int alt;
 } Selection;
 
-/* Internal representation of the screen */
 typedef struct {
-	int row;      /* nb row */
-	int col;      /* nb col */
-	Line *line;   /* screen */
-	Line *alt;    /* alternate screen */
-	int *dirty;   /* dirtyness of lines */
-	TCursor c;    /* cursor */
-	int ocx;      /* old cursor col */
-	int ocy;      /* old cursor row */
-	int top;      /* top    scroll limit */
-	int bot;      /* bottom scroll limit */
-	int mode;     /* terminal mode flags */
-	int esc;      /* escape state flags */
-	char trantbl[4]; /* charset table translation */
-	int charset;  /* current charset */
-	int icharset; /* selected charset for sequence */
+	int row;
+	int col;
+	Line *line;
+	Line *alt;
+	int *dirty;
+	TCursor c;
+	int ocx;
+	int ocy;
+	int top;
+	int bot;
+	int mode;
+	int esc;
+	char trantbl[4];
+	int charset;
+	int icharset;
 	int *tabs;
-	Rune lastc;   /* last printed char outside of sequence, 0 if control */
+	Rune lastc;
 } Term;
 
-/* CSI Escape sequence structs */
-/* ESC '[' [[ [<priv>] <arg> [;]] <mode> [<mode>]] */
 typedef struct {
-	char buf[ESC_BUF_SIZ]; /* raw string */
-	size_t len;            /* raw string length */
+	char buf[ESC_BUF_SIZ];
+	size_t len;
 	char priv;
 	int arg[ESC_ARG_SIZ];
-	int narg;              /* nb of args */
+	int narg;
 	char mode[2];
-	int carg[ESC_ARG_SIZ][CAR_PER_ARG]; /* colon args */
+	int carg[ESC_ARG_SIZ][CAR_PER_ARG];
 } CSIEscape;
 
-/* STR Escape sequence structs */
-/* ESC type [[ [<priv>] <arg> [;]] <mode>] ESC '\' */
 typedef struct {
-	char type;             /* ESC type ... */
-	char *buf;             /* allocated raw string */
-	size_t siz;            /* allocation size */
-	size_t len;            /* raw string length */
+	char type;
+	char *buf;
+	size_t siz;
+	size_t len;
 	char *args[STR_ARG_SIZ];
-	int narg;              /* nb of args */
+	int narg;
 } STREscape;
 
 typedef struct {
-	char *buf;             /* allocated raw string */
-	size_t siz;            /* allocation size */
-	size_t len;            /* raw string length */
+	char *buf;
+	size_t siz;
+	size_t len;
 } TBuffer;
 
-/* Font Ring Cache */
 enum {
 	FRC_NORMAL,
 	FRC_ITALIC,
@@ -315,14 +298,13 @@ typedef XftDraw *Draw;
 typedef XftColor Color;
 typedef XftGlyphFontSpec GlyphFontSpec;
 
-/* Purely graphic info */
 typedef struct {
-	int tw, th; /* tty width and height */
-	int w, h; /* window width and height */
-	int ch; /* char height */
-	int cw; /* char width  */
-	int mode; /* window state/mode flags */
-	int cursor; /* cursor style */
+	int tw, th;
+	int w, h;
+	int ch;
+	int cw;
+	int mode;
+	int cursor;
 } TermWindow;
 
 typedef struct {
@@ -330,7 +312,7 @@ typedef struct {
 	Colormap cmap;
 	Window win;
 	Drawable buf;
-	GlyphFontSpec *specbuf; /* font spec buffer used for rendering */
+	GlyphFontSpec *specbuf;
 	Atom wmdeletewin, netwmname, netwmiconname, netwmpid;
 	struct {
 		XIM xim;
@@ -342,10 +324,10 @@ typedef struct {
 	Visual *vis;
 	XSetWindowAttributes attrs;
 	int scr;
-	int isfixed; /* is fixed geometry? */
-	int depth; /* bit depth */
-	int l, t; /* left and top offset */
-	int gm; /* geometry mask */
+	int isfixed;
+	int depth;
+	int l, t;
+	int gm;
 } XWindow;
 
 typedef struct {
@@ -355,7 +337,6 @@ typedef struct {
 	struct timespec tclick2;
 } XSelection;
 
-/* Font structure */
 #define Font Font_
 typedef struct {
 	int height;
@@ -371,7 +352,6 @@ typedef struct {
 	FcPattern *pattern;
 } Font;
 
-/* Drawing Context */
 typedef struct {
 	Color *col;
 	size_t collen;
@@ -418,10 +398,9 @@ char *opt_font  = NULL;
 char *opt_io    = NULL;
 char *opt_name  = NULL;
 char *opt_title = NULL;
-unsigned int buttons; /* bit field of pressed buttons */
+unsigned int buttons;
 int focused = 0;
 
-/* Globals */
 Term term;
 Selection sel;
 CSIEscape csiescseq;
@@ -533,7 +512,7 @@ size_t utf8encode(Rune u, char *c) {
 char base64dec_getc(const char **src) {
 	while (**src && !isprint((unsigned char)**src))
 		(*src)++;
-	return **src ? *((*src)++) : '=';  /* emulate padding if string ends */
+	return **src ? *((*src)++) : '=';
 }
 
 char *base64dec(const char *src) {
@@ -559,7 +538,6 @@ char *base64dec(const char *src) {
 		int c = base64_digits[(unsigned char) base64dec_getc(&src)];
 		int d = base64_digits[(unsigned char) base64dec_getc(&src)];
 
-		/* invalid input. 'a' can be -1, e.g. if src is "\n" (c-str) */
 		if (a == -1 || b == -1)
 			break;
 
@@ -658,10 +636,7 @@ void selsnap(int *x, int *y, int direction) {
 
 	switch (sel.snap) {
 	case SNAP_WORD:
-		/*
-		 * Snap around if the word wraps around at the end or
-		 * beginning of a line.
-		 */
+
 		prevgp = &term.line[*y][*x];
 		prevdelim = ISDELIM(prevgp->u);
 		for (;;) {
@@ -697,11 +672,7 @@ void selsnap(int *x, int *y, int direction) {
 		}
 		break;
 	case SNAP_LINE:
-		/*
-		 * Snap around if the the previous line or the current one
-		 * has set ATTR_WRAP at its end. Then the whole next or
-		 * previous line will be selected.
-		 */
+
 		*x = (direction < 0) ? 0 : term.col - 1;
 		if (direction < 0) {
 			for (; *y > 0; *y += direction) {
@@ -738,7 +709,6 @@ void selnormalize(void) {
 	selsnap(&sel.nb.x, &sel.nb.y, -1);
 	selsnap(&sel.ne.x, &sel.ne.y, +1);
 
-	/* expand selection over line breaks */
 	if (sel.type == SEL_RECTANGULAR)
 		return;
 	i = tlinelen(sel.nb.y);
@@ -823,7 +793,6 @@ char *getsel(void) {
 	bufsize = (term.col+1) * (sel.ne.y-sel.nb.y+1) * UTF_SIZ;
 	ptr = str = xmalloc(bufsize);
 
-	/* append every set & selected glyph to the selection */
 	for (y = sel.nb.y; y <= sel.ne.y; y++) {
 		if ((linelen = tlinelen(y)) == 0) {
 			*ptr++ = '\n';
@@ -848,15 +817,6 @@ char *getsel(void) {
 			ptr += utf8encode(gp->u, ptr);
 		}
 
-		/*
-		 * Copy and pasting of line endings is inconsistent
-		 * in the inconsistent terminal and GUI world.
-		 * The best solution seems like to produce '\n' when
-		 * something is copied from st and convert '\n' to
-		 * '\r', when something to be pasted is received by
-		 * st.
-		 * FIXME: Fix the computer world.
-		 */
 		if ((y < sel.ne.y || lastx >= linelen) &&
 		    (!(last->mode & ATTR_WRAP) || sel.type == SEL_RECTANGULAR))
 			*ptr++ = '\n';
@@ -944,7 +904,6 @@ int ttynew(char *cmd, const char *out, char **args) {
 		}
 	}
 
-	/* seems to work fine on linux, openbsd and freebsd */
 	if (openpty(&m, &s, NULL, NULL, NULL) < 0)
 		die("openpty failed: %s\n", strerror(errno));
 
@@ -955,7 +914,7 @@ int ttynew(char *cmd, const char *out, char **args) {
 	case 0:
 		close(iofd);
 		close(m);
-		setsid(); /* create a new process group */
+		setsid();
 		dup2(s, 0);
 		dup2(s, 1);
 		dup2(s, 2);
@@ -991,7 +950,7 @@ int twrite(const char *buf, int buflen, int show_ctrl) {
 
 	for (n = 0; n < buflen; n += charsize) {
 		if ((term.mode&(MODE_UTF8))) {
-			/* process a complete utf8 char */
+
 			charsize = utf8decode(buf + n, &u, buflen - n);
 			if (charsize == 0)
 				break;
@@ -1019,7 +978,6 @@ size_t ttyread(void) {
 	static int buflen = 0;
 	int ret, written;
 
-	/* append read bytes to unprocessed bytes */
 	ret = read(cmdfd, buf+buflen, LEN(buf)-buflen);
 
 	switch (ret) {
@@ -1031,7 +989,7 @@ size_t ttyread(void) {
 		buflen += ret;
 		written = twrite(buf, buflen, 0);
 		buflen -= written;
-		/* keep any incomplete UTF-8 byte sequence for the next call */
+
 		if (buflen > 0)
 			memmove(buf, buf + written, buflen);
 		return ret;
@@ -1064,7 +1022,6 @@ void ttywrite(const char *s, size_t n, int may_echo) {
 		return;
 	}
 
-	/* This is similar to how the kernel handles ONLCR for ttys */
 	while (n > 0) {
 		if (*s == '\r') {
 			next = s + 1;
@@ -1298,7 +1255,7 @@ void csireset(void) {
 void csiparse(void) {
 	char *p = csiescseq.buf, *np;
 	long int v;
-	int sep = ';'; /* colon or semi-colon, but not both */
+	int sep = ';';
 
 	csiescseq.narg = 0;
 	if (*p == '?') {
@@ -1317,7 +1274,7 @@ void csiparse(void) {
 		csiescseq.arg[csiescseq.narg++] = v;
 		p = np;
 		if (sep == ';' && *p == ':')
-			sep = ':'; /* allow override to colon once */
+			sep = ':';
 		readcolonargs(&p, csiescseq.narg-1, csiescseq.carg);
 		if (*p != sep || csiescseq.narg == ESC_ARG_SIZ)
 			break;
@@ -1328,20 +1285,17 @@ void csiparse(void) {
 }
 
 void tsetchar(Rune u, const Glyph *attr, int x, int y) {
-	static const char *vt100_0[62] = { /* 0x41 - 0x7e */
-		"↑", "↓", "→", "←", "█", "▚", "☃", /* A - G */
-		0, 0, 0, 0, 0, 0, 0, 0, /* H - O */
-		0, 0, 0, 0, 0, 0, 0, 0, /* P - W */
-		0, 0, 0, 0, 0, 0, 0, " ", /* X - _ */
-		"◆", "▒", "␉", "␌", "␍", "␊", "°", "±", /* ` - g */
-		"␤", "␋", "┘", "┐", "┌", "└", "┼", "⎺", /* h - o */
-		"⎻", "─", "⎼", "⎽", "├", "┤", "┴", "┬", /* p - w */
-		"│", "≤", "≥", "π", "≠", "£", "·", /* x - ~ */
+	static const char *vt100_0[62] = {
+		"↑", "↓", "→", "←", "█", "▚", "☃",
+		0, 0, 0, 0, 0, 0, 0, 0,
+		0, 0, 0, 0, 0, 0, 0, 0,
+		0, 0, 0, 0, 0, 0, 0, " ",
+		"◆", "▒", "␉", "␌", "␍", "␊", "°", "±",
+		"␤", "␋", "┘", "┐", "┌", "└", "┼", "⎺",
+		"⎻", "─", "⎼", "⎽", "├", "┤", "┴", "┬",
+		"│", "≤", "≥", "π", "≠", "£", "·",
 	};
 
-	/*
-	 * The table is proudly stolen from rxvt.
-	 */
 	if (term.trantbl[term.charset] == CS_GRAPHIC0 &&
 	   BETWEEN(u, 0x41, 0x7e) && vt100_0[u - 0x41])
 		utf8decode(vt100_0[u - 0x41], &u, UTF_SIZ);
@@ -1406,7 +1360,7 @@ int tdefcolor(const int *attr, int *npar, int l) {
 	unsigned int r, g, b;
 
 	switch (attr[*npar + 1]) {
-	case 2: /* direct color in RGB space */
+	case 2:
 		if (*npar + 4 >= l) {
 			fprintf(stderr, "erresc(38): Incorrect number of parameters (%d)\n", *npar);
 			break;
@@ -1421,7 +1375,7 @@ int tdefcolor(const int *attr, int *npar, int l) {
 			idx = TRUECOLOR(r, g, b);
 		}
 		break;
-	case 5: /* indexed color */
+	case 5:
 		if (*npar + 2 >= l) {
 			fprintf(stderr, "erresc(38): Incorrect number of parameters (%d)\n", *npar);
 			break;
@@ -1432,10 +1386,10 @@ int tdefcolor(const int *attr, int *npar, int l) {
 		else
 			idx = attr[*npar];
 		break;
-	case 0: /* implemented defined (only foreground) */
-	case 1: /* transparent */
-	case 3: /* direct color in CMY space */
-	case 4: /* direct color in CMYK space */
+	case 0:
+	case 1:
+	case 3:
+	case 4:
 	default:
 		fprintf(stderr, "erresc(38): gfx attr %d unknown\n", attr[*npar]);
 		break;
@@ -1485,9 +1439,9 @@ void tsetattr(const int *attr, int l) {
 
 			term.c.attr.mode ^= ATTR_DIRTYUNDERLINE;
 			break;
-		case 5: /* slow blink */
+		case 5:
 			/* FALLTHROUGH */
-		case 6: /* rapid blink */
+		case 6:
 			term.c.attr.mode |= ATTR_BLINK;
 			break;
 		case 7:
@@ -1598,67 +1552,67 @@ void tsetmode(int priv, int set, const int *args, int narg) {
 	for (lim = args + narg; args < lim; ++args) {
 		if (priv) {
 			switch (*args) {
-			case 1: /* DECCKM -- Cursor key */
+			case 1:
 				xsetmode(set, MODE_APPCURSOR);
 				break;
-			case 5: /* DECSCNM -- Reverse video */
+			case 5:
 				xsetmode(set, MODE_REVERSE);
 				break;
-			case 6: /* DECOM -- Origin */
+			case 6:
 				MODBIT(term.c.state, set, CURSOR_ORIGIN);
 				tmoveato(0, 0);
 				break;
-			case 7: /* DECAWM -- Auto wrap */
+			case 7:
 				MODBIT(term.mode, set, MODE_WRAP);
 				break;
-			case 0:  /* Error (IGNORED) */
-			case 2:  /* DECANM -- ANSI/VT52 (IGNORED) */
-			case 3:  /* DECCOLM -- Column  (IGNORED) */
-			case 4:  /* DECSCLM -- Scroll (IGNORED) */
-			case 8:  /* DECARM -- Auto repeat (IGNORED) */
-			case 18: /* DECPFF -- Printer feed (IGNORED) */
-			case 19: /* DECPEX -- Printer extent (IGNORED) */
-			case 42: /* DECNRCM -- National characters (IGNORED) */
-			case 12: /* att610 -- Start blinking cursor (IGNORED) */
+			case 0:
+			case 2:
+			case 3:
+			case 4:
+			case 8:
+			case 18:
+			case 19:
+			case 42:
+			case 12:
 				break;
-			case 25: /* DECTCEM -- Text Cursor Enable Mode */
+			case 25:
 				xsetmode(!set, MODE_HIDE);
 				break;
-			case 9:    /* X10 mouse compatibility mode */
+			case 9:
 				xsetpointermotion(0);
 				xsetmode(0, MODE_MOUSE);
 				xsetmode(set, MODE_MOUSEX10);
 				break;
-			case 1000: /* 1000: report button press */
+			case 1000:
 				xsetpointermotion(0);
 				xsetmode(0, MODE_MOUSE);
 				xsetmode(set, MODE_MOUSEBTN);
 				break;
-			case 1002: /* 1002: report motion on button press */
+			case 1002:
 				xsetpointermotion(0);
 				xsetmode(0, MODE_MOUSE);
 				xsetmode(set, MODE_MOUSEMOTION);
 				break;
-			case 1003: /* 1003: enable all mouse motions */
+			case 1003:
 				xsetpointermotion(set);
 				xsetmode(0, MODE_MOUSE);
 				xsetmode(set, MODE_MOUSEMANY);
 				break;
-			case 1004: /* 1004: send focus events to tty */
+			case 1004:
 				xsetmode(set, MODE_FOCUS);
 				break;
-			case 1006: /* 1006: extended reporting mode */
+			case 1006:
 				xsetmode(set, MODE_MOUSESGR);
 				break;
 			case 1034:
 				xsetmode(set, MODE_8BIT);
 				break;
-			case 1049: /* swap screen & set/restore cursor as xterm */
+			case 1049:
 				if (!allowaltscreen)
 					break;
 				tcursor((set) ? CURSOR_SAVE : CURSOR_LOAD);
 				/* FALLTHROUGH */
-			case 47: /* swap screen */
+			case 47:
 			case 1047:
 				if (!allowaltscreen)
 					break;
@@ -1666,7 +1620,7 @@ void tsetmode(int priv, int set, const int *args, int narg) {
 				if (alt) {
 					tclearregion(0, 0, term.col-1, term.row-1);
 				}
-				if (set ^ alt) /* set is always 1 or 0 */
+				if (set ^ alt)
 					tswapscreen();
 				if (*args != 1049)
 					break;
@@ -1674,18 +1628,13 @@ void tsetmode(int priv, int set, const int *args, int narg) {
 			case 1048:
 				tcursor((set) ? CURSOR_SAVE : CURSOR_LOAD);
 				break;
-			case 2004: /* 2004: bracketed paste mode */
+			case 2004:
 				xsetmode(set, MODE_BRCKTPASTE);
 				break;
-			/* Not implemented mouse modes. See comments there. */
-			case 1001: /* mouse highlight mode; can hang the
-				      terminal by design when implemented. */
-			case 1005: /* UTF-8 mouse mode; will confuse
-				      applications not supporting UTF-8
-				      and luit. */
-			case 1015: /* urxvt mangled mouse mode; incompatible
-				      and can be mistaken for other control
-				      codes. */
+
+			case 1001:
+			case 1005:
+			case 1015:
 				break;
 			default:
 				fprintf(stderr, "erresc: unknown private set/reset mode %d\n", *args);
@@ -1693,18 +1642,18 @@ void tsetmode(int priv, int set, const int *args, int narg) {
 			}
 		} else {
 			switch (*args) {
-			case 0:  /* Error (IGNORED) */
+			case 0:
 				break;
 			case 2:
 				xsetmode(set, MODE_KBDLOCK);
 				break;
-			case 4:  /* IRM -- Insertion-replacement */
+			case 4:
 				MODBIT(term.mode, set, MODE_INSERT);
 				break;
-			case 12: /* SRM -- Send/Receive */
+			case 12:
 				MODBIT(term.mode, !set, MODE_ECHO);
 				break;
-			case 20: /* LNM -- Linefeed/new line */
+			case 20:
 				MODBIT(term.mode, set, MODE_CRLF);
 				break;
 			default:
@@ -1758,17 +1707,17 @@ void tputtab(int n) {
 	if (n > 0) {
 		while (x < term.col && n--)
 			for (++x; x < term.col && !term.tabs[x]; ++x)
-				/* nothing */ ;
+				 ;
 	} else if (n < 0) {
 		while (x > 0 && n++)
 			for (--x; x > 0 && !term.tabs[x]; --x)
-				/* nothing */ ;
+				 ;
 	}
 	term.c.x = LIMIT(x, 0, term.col-1);
 }
 
 int xsetcursor(int cursor) {
-	if (!BETWEEN(cursor, 0, 8)) /* 7 & 8: st extensions */
+	if (!BETWEEN(cursor, 0, 8))
 		return 1;
 	win.cursor = cursor;
 	return 0;
@@ -1783,22 +1732,22 @@ void csihandle(void) {
 	unknown:
 		fprintf(stderr, "erresc: unknown csi ");
 		csidump();
-		/* die(""); */
+
 		break;
-	case '@': /* ICH -- Insert <n> blank char */
+	case '@':
 		DEFAULT(csiescseq.arg[0], 1);
 		tinsertblank(csiescseq.arg[0]);
 		break;
-	case 'A': /* CUU -- Cursor <n> Up */
+	case 'A':
 		DEFAULT(csiescseq.arg[0], 1);
 		tmoveto(term.c.x, term.c.y-csiescseq.arg[0]);
 		break;
-	case 'B': /* CUD -- Cursor <n> Down */
-	case 'e': /* VPR --Cursor <n> Down */
+	case 'B':
+	case 'e':
 		DEFAULT(csiescseq.arg[0], 1);
 		tmoveto(term.c.x, term.c.y+csiescseq.arg[0]);
 		break;
-	case 'i': /* MC -- Media Copy */
+	case 'i':
 		switch (csiescseq.arg[0]) {
 		case 0:
 			tdump();
@@ -1817,141 +1766,141 @@ void csihandle(void) {
 			break;
 		}
 		break;
-	case 'c': /* DA -- Device Attributes */
+	case 'c':
 		if (csiescseq.arg[0] == 0)
 			ttywrite(vtiden, strlen(vtiden), 0);
 		break;
-	case 'b': /* REP -- if last char is printable print it <n> more times */
+	case 'b':
 		LIMIT(csiescseq.arg[0], 1, 65535);
 		if (term.lastc)
 			while (csiescseq.arg[0]-- > 0)
 				tputc(term.lastc);
 		break;
-	case 'C': /* CUF -- Cursor <n> Forward */
-	case 'a': /* HPR -- Cursor <n> Forward */
+	case 'C':
+	case 'a':
 		DEFAULT(csiescseq.arg[0], 1);
 		tmoveto(term.c.x+csiescseq.arg[0], term.c.y);
 		break;
-	case 'D': /* CUB -- Cursor <n> Backward */
+	case 'D':
 		DEFAULT(csiescseq.arg[0], 1);
 		tmoveto(term.c.x-csiescseq.arg[0], term.c.y);
 		break;
-	case 'E': /* CNL -- Cursor <n> Down and first col */
+	case 'E':
 		DEFAULT(csiescseq.arg[0], 1);
 		tmoveto(0, term.c.y+csiescseq.arg[0]);
 		break;
-	case 'F': /* CPL -- Cursor <n> Up and first col */
+	case 'F':
 		DEFAULT(csiescseq.arg[0], 1);
 		tmoveto(0, term.c.y-csiescseq.arg[0]);
 		break;
-	case 'g': /* TBC -- Tabulation clear */
+	case 'g':
 		switch (csiescseq.arg[0]) {
-		case 0: /* clear current tab stop */
+		case 0:
 			term.tabs[term.c.x] = 0;
 			break;
-		case 3: /* clear all the tabs */
+		case 3:
 			memset(term.tabs, 0, term.col * sizeof(*term.tabs));
 			break;
 		default:
 			goto unknown;
 		}
 		break;
-	case 'G': /* CHA -- Move to <col> */
-	case '`': /* HPA */
+	case 'G':
+	case '`':
 		DEFAULT(csiescseq.arg[0], 1);
 		tmoveto(csiescseq.arg[0]-1, term.c.y);
 		break;
-	case 'H': /* CUP -- Move to <row> <col> */
-	case 'f': /* HVP */
+	case 'H':
+	case 'f':
 		DEFAULT(csiescseq.arg[0], 1);
 		DEFAULT(csiescseq.arg[1], 1);
 		tmoveato(csiescseq.arg[1]-1, csiescseq.arg[0]-1);
 		break;
-	case 'I': /* CHT -- Cursor Forward Tabulation <n> tab stops */
+	case 'I':
 		DEFAULT(csiescseq.arg[0], 1);
 		tputtab(csiescseq.arg[0]);
 		break;
-	case 'J': /* ED -- Clear screen */
+	case 'J':
 		switch (csiescseq.arg[0]) {
-		case 0: /* below */
+		case 0:
 			tclearregion(term.c.x, term.c.y, term.col-1, term.c.y);
 			if (term.c.y < term.row-1) {
 				tclearregion(0, term.c.y+1, term.col-1, term.row-1);
 			}
 			break;
-		case 1: /* above */
+		case 1:
 			if (term.c.y > 1)
 				tclearregion(0, 0, term.col-1, term.c.y-1);
 			tclearregion(0, term.c.y, term.c.x, term.c.y);
 			break;
-		case 2: /* all */
+		case 2:
 			tclearregion(0, 0, term.col-1, term.row-1);
 			break;
 		default:
 			goto unknown;
 		}
 		break;
-	case 'K': /* EL -- Clear line */
+	case 'K':
 		switch (csiescseq.arg[0]) {
-		case 0: /* right */
+		case 0:
 			tclearregion(term.c.x, term.c.y, term.col-1, term.c.y);
 			break;
-		case 1: /* left */
+		case 1:
 			tclearregion(0, term.c.y, term.c.x, term.c.y);
 			break;
-		case 2: /* all */
+		case 2:
 			tclearregion(0, term.c.y, term.col-1, term.c.y);
 			break;
 		}
 		break;
-	case 'S': /* SU -- Scroll <n> line up */
+	case 'S':
 		if (csiescseq.priv) break;
 		DEFAULT(csiescseq.arg[0], 1);
 		tscrollup(term.top, csiescseq.arg[0]);
 		break;
-	case 'T': /* SD -- Scroll <n> line down */
+	case 'T':
 		DEFAULT(csiescseq.arg[0], 1);
 		tscrolldown(term.top, csiescseq.arg[0]);
 		break;
-	case 'L': /* IL -- Insert <n> blank lines */
+	case 'L':
 		DEFAULT(csiescseq.arg[0], 1);
 		tinsertblankline(csiescseq.arg[0]);
 		break;
-	case 'l': /* RM -- Reset Mode */
+	case 'l':
 		tsetmode(csiescseq.priv, 0, csiescseq.arg, csiescseq.narg);
 		break;
-	case 'M': /* DL -- Delete <n> lines */
+	case 'M':
 		DEFAULT(csiescseq.arg[0], 1);
 		tdeleteline(csiescseq.arg[0]);
 		break;
-	case 'X': /* ECH -- Erase <n> char */
+	case 'X':
 		DEFAULT(csiescseq.arg[0], 1);
 		tclearregion(term.c.x, term.c.y, term.c.x + csiescseq.arg[0] - 1, term.c.y);
 		break;
-	case 'P': /* DCH -- Delete <n> char */
+	case 'P':
 		DEFAULT(csiescseq.arg[0], 1);
 		tdeletechar(csiescseq.arg[0]);
 		break;
-	case 'Z': /* CBT -- Cursor Backward Tabulation <n> tab stops */
+	case 'Z':
 		DEFAULT(csiescseq.arg[0], 1);
 		tputtab(-csiescseq.arg[0]);
 		break;
-	case 'd': /* VPA -- Move to <row> */
+	case 'd':
 		DEFAULT(csiescseq.arg[0], 1);
 		tmoveato(term.c.x, csiescseq.arg[0]-1);
 		break;
-	case 'h': /* SM -- Set terminal mode */
+	case 'h':
 		tsetmode(csiescseq.priv, 1, csiescseq.arg, csiescseq.narg);
 		break;
-	case 'm': /* SGR -- Terminal attribute (color) */
+	case 'm':
 		tsetattr(csiescseq.arg, csiescseq.narg);
 		break;
-	case 'n': /* DSR -- Device Status Report */
+	case 'n':
 		switch (csiescseq.arg[0]) {
-		case 5: /* Status Report "OK" `0n` */
+		case 5:
 			ttywrite("\033[0n", sizeof("\033[0n") - 1, 0);
 			break;
-		case 6: /* Report Cursor Position (CPR) "<row>;<column>R" */
+		case 6:
 			len = snprintf(buf, sizeof(buf), "\033[%i;%iR", term.c.y+1, term.c.x+1);
 			ttywrite(buf, len, 0);
 			break;
@@ -1959,7 +1908,7 @@ void csihandle(void) {
 			goto unknown;
 		}
 		break;
-	case 'r': /* DECSTBM -- Set Scrolling Region */
+	case 'r':
 		if (csiescseq.priv) {
 			goto unknown;
 		} else {
@@ -1969,15 +1918,15 @@ void csihandle(void) {
 			tmoveato(0, 0);
 		}
 		break;
-	case 's': /* DECSC -- Save cursor position (ANSI.SYS) */
+	case 's':
 		tcursor(CURSOR_SAVE);
 		break;
-	case 'u': /* DECRC -- Restore cursor position (ANSI.SYS) */
+	case 'u':
 		tcursor(CURSOR_LOAD);
 		break;
 	case ' ':
 		switch (csiescseq.mode[1]) {
-		case 'q': /* DECSCUSR -- Set Cursor Style */
+		case 'q':
 			if (xsetcursor(csiescseq.arg[0]))
 				goto unknown;
 			break;
@@ -2091,7 +2040,7 @@ void strhandle(void) {
 	par = (narg = strescseq.narg) ? atoi(strescseq.args[0]) : 0;
 
 	switch (strescseq.type) {
-	case ']': /* OSC -- Operating System Command */
+	case ']':
 		switch (par) {
 		case 0:
 			if (narg > 1) {
@@ -2125,7 +2074,7 @@ void strhandle(void) {
 				break;
 			p = strescseq.args[1];
 			if ((j = par - 10) < 0 || j >= LEN(osc_table))
-				break; /* shouldn't be possible */
+				break;
 
 			if (!strcmp(p, "?")) {
 				osc_color_response(par, osc_table[j].idx, 0);
@@ -2135,12 +2084,12 @@ void strhandle(void) {
 				tsetdirt(0, term.row-1);
 			}
 			return;
-		case 4: /* color set */
+		case 4:
 			if (narg < 3)
 				break;
 			p = strescseq.args[2];
 			/* FALLTHROUGH */
-		case 104: /* color reset */
+		case 104:
 			j = (narg > 1) ? atoi(strescseq.args[1]) : -1;
 
 			if (p && !strcmp(p, "?")) {
@@ -2148,25 +2097,22 @@ void strhandle(void) {
 			} else if (xsetcolorname(j, p)) {
 				if (par == 104 && narg <= 1) {
 					xloadcols();
-					return; /* color reset without parameter */
+					return;
 				}
 				fprintf(stderr, "erresc: invalid color j=%d, p=%s\n", j, p ? p : "(null)");
 			} else {
-				/*
-				 * TODO if defaultbg color is changed, borders
-				 * are dirty
-				 */
+
 				tsetdirt(0, term.row-1);
 			}
 			return;
 		}
 		break;
-	case 'k': /* old title set compatibility */
+	case 'k':
 		xsettitle(strescseq.args[0]);
 		return;
-	case 'P': /* DCS -- Device Control String */
-	case '_': /* APC -- Application Program Command */
-	case '^': /* PM -- Privacy Message */
+	case 'P':
+	case '_':
+	case '^':
 		return;
 	}
 
@@ -2193,16 +2139,16 @@ void printsel(const Arg *arg) {
 
 void tstrsequence(unsigned char c) {
 	switch (c) {
-	case 0x90:   /* DCS -- Device Control String */
+	case 0x90:
 		c = 'P';
 		break;
-	case 0x9f:   /* APC -- Application Program Command */
+	case 0x9f:
 		c = '_';
 		break;
-	case 0x9e:   /* PM -- Privacy Message */
+	case 0x9e:
 		c = '^';
 		break;
-	case 0x9d:   /* OSC -- Operating System Command */
+	case 0x9d:
 		c = ']';
 		break;
 	}
@@ -2216,103 +2162,99 @@ void tstrsequence(unsigned char c) {
 
 void tcontrolcode(unsigned char ascii) {
 	switch (ascii) {
-	case '\t':   /* HT */
+	case '\t':
 		tputtab(1);
 		return;
-	case '\b':   /* BS */
+	case '\b':
 		tmoveto(term.c.x-1, term.c.y);
 		return;
-	case '\r':   /* CR */
+	case '\r':
 		tmoveto(0, term.c.y);
 		return;
-	case '\f':   /* LF */
-	case '\v':   /* VT */
-	case '\n':   /* LF */
-		/* go to first col if the mode is set */
+	case '\f':
+	case '\v':
+	case '\n':
+
 		tnewline((term.mode&(MODE_CRLF)));
 		return;
-	case '\a':   /* BEL */
+	case '\a':
 		if (term.esc & ESC_STR_END) {
-			/* backwards compatibility to xterm */
+
 			strhandle();
 		} else {
 			xbell();
 		}
 		break;
-	case '\033': /* ESC */
+	case '\033':
 		csireset();
 		term.esc &= ~(ESC_CSI|ESC_ALTCHARSET|ESC_TEST);
 		term.esc |= ESC_START;
 		return;
-	case '\016': /* SO (LS1 -- Locking shift 1) */
-	case '\017': /* SI (LS0 -- Locking shift 0) */
+	case '\016':
+	case '\017':
 		term.charset = 1 - (ascii - '\016');
 		return;
-	case '\032': /* SUB */
+	case '\032':
 		tsetchar('?', &term.c.attr, term.c.x, term.c.y);
 		/* FALLTHROUGH */
-	case '\030': /* CAN */
+	case '\030':
 		csireset();
 		break;
-	case '\005': /* ENQ (IGNORED) */
-	case '\000': /* NUL (IGNORED) */
-	case '\021': /* XON (IGNORED) */
-	case '\023': /* XOFF (IGNORED) */
-	case 0177:   /* DEL (IGNORED) */
+	case '\005':
+	case '\000':
+	case '\021':
+	case '\023':
+	case 0177:
 		return;
-	case 0x80:   /* TODO: PAD */
-	case 0x81:   /* TODO: HOP */
-	case 0x82:   /* TODO: BPH */
-	case 0x83:   /* TODO: NBH */
-	case 0x84:   /* TODO: IND */
+	case 0x80:
+	case 0x81:
+	case 0x82:
+	case 0x83:
+	case 0x84:
 		break;
-	case 0x85:   /* NEL -- Next line */
-		tnewline(1); /* always go to first col */
+	case 0x85:
+		tnewline(1);
 		break;
-	case 0x86:   /* TODO: SSA */
-	case 0x87:   /* TODO: ESA */
+	case 0x86:
+	case 0x87:
 		break;
-	case 0x88:   /* HTS -- Horizontal tab stop */
+	case 0x88:
 		term.tabs[term.c.x] = 1;
 		break;
-	case 0x89:   /* TODO: HTJ */
-	case 0x8a:   /* TODO: VTS */
-	case 0x8b:   /* TODO: PLD */
-	case 0x8c:   /* TODO: PLU */
-	case 0x8d:   /* TODO: RI */
-	case 0x8e:   /* TODO: SS2 */
-	case 0x8f:   /* TODO: SS3 */
-	case 0x91:   /* TODO: PU1 */
-	case 0x92:   /* TODO: PU2 */
-	case 0x93:   /* TODO: STS */
-	case 0x94:   /* TODO: CCH */
-	case 0x95:   /* TODO: MW */
-	case 0x96:   /* TODO: SPA */
-	case 0x97:   /* TODO: EPA */
-	case 0x98:   /* TODO: SOS */
-	case 0x99:   /* TODO: SGCI */
+	case 0x89:
+	case 0x8a:
+	case 0x8b:
+	case 0x8c:
+	case 0x8d:
+	case 0x8e:
+	case 0x8f:
+	case 0x91:
+	case 0x92:
+	case 0x93:
+	case 0x94:
+	case 0x95:
+	case 0x96:
+	case 0x97:
+	case 0x98:
+	case 0x99:
 		break;
-	case 0x9a:   /* DECID -- Identify Terminal */
+	case 0x9a:
 		ttywrite(vtiden, strlen(vtiden), 0);
 		break;
-	case 0x9b:   /* TODO: CSI */
-	case 0x9c:   /* TODO: ST */
+	case 0x9b:
+	case 0x9c:
 		break;
-	case 0x90:   /* DCS -- Device Control String */
-	case 0x9d:   /* OSC -- Operating System Command */
-	case 0x9e:   /* PM -- Privacy Message */
-	case 0x9f:   /* APC -- Application Program Command */
+	case 0x90:
+	case 0x9d:
+	case 0x9e:
+	case 0x9f:
 		tstrsequence(ascii);
 		return;
 	}
-	/* only CAN, SUB, \a and C1 chars interrupt a sequence */
+
 	term.esc &= ~(ESC_STR_END|ESC_STR);
 }
 
-/*
- * returns 1 when the sequence is finished and it hasn't to read
- * more characters for this sequence, otherwise 0
- */
 int eschandle(unsigned char ascii) {
 	switch (ascii) {
 	case '[':
@@ -2324,66 +2266,66 @@ int eschandle(unsigned char ascii) {
 	case '%':
 		term.esc |= ESC_UTF8;
 		return 0;
-	case 'P': /* DCS -- Device Control String */
-	case '_': /* APC -- Application Program Command */
-	case '^': /* PM -- Privacy Message */
-	case ']': /* OSC -- Operating System Command */
-	case 'k': /* old title set compatibility */
+	case 'P':
+	case '_':
+	case '^':
+	case ']':
+	case 'k':
 		tstrsequence(ascii);
 		return 0;
-	case 'n': /* LS2 -- Locking shift 2 */
-	case 'o': /* LS3 -- Locking shift 3 */
+	case 'n':
+	case 'o':
 		term.charset = 2 + (ascii - 'n');
 		break;
-	case '(': /* GZD4 -- set primary charset G0 */
-	case ')': /* G1D4 -- set secondary charset G1 */
-	case '*': /* G2D4 -- set tertiary charset G2 */
-	case '+': /* G3D4 -- set quaternary charset G3 */
+	case '(':
+	case ')':
+	case '*':
+	case '+':
 		term.icharset = ascii - '(';
 		term.esc |= ESC_ALTCHARSET;
 		return 0;
-	case 'D': /* IND -- Linefeed */
+	case 'D':
 		if (term.c.y == term.bot) {
 			tscrollup(term.top, 1);
 		} else {
 			tmoveto(term.c.x, term.c.y+1);
 		}
 		break;
-	case 'E': /* NEL -- Next line */
-		tnewline(1); /* always go to first col */
+	case 'E':
+		tnewline(1);
 		break;
-	case 'H': /* HTS -- Horizontal tab stop */
+	case 'H':
 		term.tabs[term.c.x] = 1;
 		break;
-	case 'M': /* RI -- Reverse index */
+	case 'M':
 		if (term.c.y == term.top) {
 			tscrolldown(term.top, 1);
 		} else {
 			tmoveto(term.c.x, term.c.y-1);
 		}
 		break;
-	case 'Z': /* DECID -- Identify Terminal */
+	case 'Z':
 		ttywrite(vtiden, strlen(vtiden), 0);
 		break;
-	case 'c': /* RIS -- Reset to initial state */
+	case 'c':
 		treset();
 		xsettitle(NULL);
 		xloadcols();
 		xsetmode(0, MODE_HIDE);
 		break;
-	case '=': /* DECPAM -- Application keypad */
+	case '=':
 		xsetmode(1, MODE_APPKEYPAD);
 		break;
-	case '>': /* DECPNM -- Normal keypad */
+	case '>':
 		xsetmode(0, MODE_APPKEYPAD);
 		break;
-	case '7': /* DECSC -- Save Cursor */
+	case '7':
 		tcursor(CURSOR_SAVE);
 		break;
-	case '8': /* DECRC -- Restore Cursor */
+	case '8':
 		tcursor(CURSOR_LOAD);
 		break;
-	case '\\': /* ST -- String Terminator */
+	case '\\':
 		if (term.esc & ESC_STR_END)
 			strhandle();
 		break;
@@ -2413,12 +2355,6 @@ void tputc(Rune u) {
 	if ((term.mode&(MODE_PRINT)))
 		tprinter(c, len);
 
-	/*
-	 * STR sequence must be checked before anything else
-	 * because it uses all following characters until it
-	 * receives a ESC, a SUB, a ST or any other C1 control
-	 * character.
-	 */
 	if (term.esc & ESC_STR) {
 		if (u == '\a' || u == 030 || u == 032 || u == 033 ||
 		   ISCONTROLC1(u)) {
@@ -2428,19 +2364,7 @@ void tputc(Rune u) {
 		}
 
 		if (strescseq.len+len >= strescseq.siz) {
-			/*
-			 * Here is a bug in terminals. If the user never sends
-			 * some code to stop the str or esc command, then st
-			 * will stop responding. But this is better than
-			 * silently failing with unknown characters. At least
-			 * then users will report back.
-			 *
-			 * In the case users ever get fixed, here is the code:
-			 */
-			/*
-			 * term.esc = 0;
-			 * strhandle();
-			 */
+
 			if (strescseq.siz > (SIZE_MAX - UTF_SIZ) / 2)
 				return;
 			strescseq.siz *= 2;
@@ -2453,19 +2377,13 @@ void tputc(Rune u) {
 	}
 
 check_control_code:
-	/*
-	 * Actions of control codes must be performed as soon they arrive
-	 * because they can be embedded inside a control sequence, and
-	 * they must not cause conflicts with sequences.
-	 */
+
 	if (control) {
-		/* in UTF-8 mode ignore handling C1 control characters */
+
 		if ((term.mode&(MODE_UTF8)) && ISCONTROLC1(u))
 			return;
 		tcontrolcode(u);
-		/*
-		 * control codes are not shown ever
-		 */
+
 		if (!term.esc)
 			term.lastc = 0;
 		return;
@@ -2493,7 +2411,7 @@ check_control_code:
 			}
 		} else if (term.esc & ESC_TEST) {
 			int x, y;
-			if (u == '8') { /* DEC screen alignment test. */
+			if (u == '8') {
 				for (x = 0; x < term.col; ++x) {
 					for (y = 0; y < term.row; ++y)
 						tsetchar('E', &term.c.attr, x, y);
@@ -2502,13 +2420,10 @@ check_control_code:
 		} else {
 			if (!eschandle(u))
 				return;
-			/* sequence already finished */
+
 		}
 		term.esc = 0;
-		/*
-		 * All characters which form part of a sequence are not
-		 * printed
-		 */
+
 		return;
 	}
 	if (selected(term.c.x, term.c.y))
@@ -2567,16 +2482,11 @@ void tresize(int col, int row) {
 		return;
 	}
 
-	/*
-	 * slide screen to keep cursor where we expect it -
-	 * tscrollup would work here, but we can optimize to
-	 * memmove because we're freeing the earlier lines
-	 */
 	for (i = 0; i <= term.c.y - row; i++) {
 		free(term.line[i]);
 		free(term.alt[i]);
 	}
-	/* ensure that both src and dst are not NULL */
+
 	if (i > 0) {
 		memmove(term.line, term.line + i, row * sizeof(Line));
 		memmove(term.alt, term.alt + i, row * sizeof(Line));
@@ -2586,20 +2496,17 @@ void tresize(int col, int row) {
 		free(term.alt[i]);
 	}
 
-	/* resize to new height */
 	term.line = xrealloc(term.line, row * sizeof(Line));
 	term.alt  = xrealloc(term.alt,  row * sizeof(Line));
 	term.dirty = xrealloc(term.dirty, row * sizeof(*term.dirty));
 	term.tabs = xrealloc(term.tabs, col * sizeof(*term.tabs));
 
-	/* resize each row to new width, zero-pad if needed */
 	for (i = 0; i < minrow; i++) {
 		term.line[i] = xrealloc(term.line[i], col * sizeof(Glyph));
 		term.alt[i]  = xrealloc(term.alt[i],  col * sizeof(Glyph));
 	}
 
-	/* allocate any new rows */
-	for (/* i = minrow */; i < row; i++) {
+	for (; i < row; i++) {
 		term.line[i] = xmalloc(col * sizeof(Glyph));
 		term.alt[i] = xmalloc(col * sizeof(Glyph));
 	}
@@ -2608,18 +2515,18 @@ void tresize(int col, int row) {
 
 		memset(bp, 0, sizeof(*term.tabs) * (col - term.col));
 		while (--bp > term.tabs && !*bp)
-			/* nothing */ ;
+			 ;
 		for (bp += tabspaces; bp < term.tabs + col; bp += tabspaces)
 			*bp = 1;
 	}
-	/* update terminal size */
+
 	term.col = col;
 	term.row = row;
-	/* reset scrolling region */
+
 	tsetscroll(0, row-1);
-	/* make use of the LIMIT in tmoveto */
+
 	tmoveto(term.c.x, term.c.y);
-	/* Clearing both screens (it makes dirty all lines) */
+
 	c = term.c;
 	for (i = 0; i < 2; i++) {
 		if (mincol < col && 0 < minrow) {
@@ -2705,7 +2612,7 @@ void xunloadfont(Font *f) {
 }
 
 void xunloadfonts(void) {
-	/* Free the loaded fonts in the font cache.  */
+
 	while (frclen > 0)
 		XftFontClose(xw.dpy, frc[--frclen].font);
 
@@ -2750,7 +2657,6 @@ void draw(void) {
 	if (!(win.mode&(MODE_VISIBLE)))
 		return;
 
-	/* adjust cursor position */
 	LIMIT(term.ocx, 0, term.col-1);
 	LIMIT(term.ocy, 0, term.row-1);
 	if (term.line[term.ocy][term.ocx].mode & ATTR_WDUMMY)
@@ -2767,7 +2673,7 @@ void draw(void) {
 			dc.col[(win.mode&(MODE_REVERSE))?
 				defaultfg : defaultbg].pixel);
 	if (ocx != term.ocx || ocy != term.ocy) {
-		
+
 		if (xw.ime.xic == NULL)
 			return;
 
@@ -2790,11 +2696,6 @@ int xloadfont(Font *f, FcPattern *pattern) {
 	XGlyphInfo extents;
 	int wantattr, haveattr;
 
-	/*
-	 * Manually configure instead of calling XftMatchFont
-	 * so that we can use the configured pattern for
-	 * "missing glyph" lookups.
-	 */
 	configured = FcPatternDuplicate(pattern);
 	if (!configured)
 		return 1;
@@ -2816,10 +2717,7 @@ int xloadfont(Font *f, FcPattern *pattern) {
 
 	if ((XftPatternGetInteger(pattern, "slant", 0, &wantattr) ==
 	    XftResultMatch)) {
-		/*
-		 * Check if xft was unable to find a font with the appropriate
-		 * slant but gave us one anyway. Try to mitigate.
-		 */
+
 		if ((XftPatternGetInteger(f->match->pattern, "slant", 0, &haveattr) != XftResultMatch) || haveattr < wantattr) {
 			f->badslant = 1;
 			fputs("font slant does not match\n", stderr);
@@ -2875,10 +2773,7 @@ void xloadfonts(const char *fontstr, double fontsize) {
 				FcResultMatch) {
 			usedfontsize = -1;
 		} else {
-			/*
-			 * Default font size is 12, if none given. This is to
-			 * have a known usedfontsize value.
-			 */
+
 			FcPatternAddDouble(pattern, FC_PIXEL_SIZE, 12);
 			usedfontsize = 12;
 		}
@@ -2895,7 +2790,6 @@ void xloadfonts(const char *fontstr, double fontsize) {
 			defaultfontsize = fontval;
 	}
 
-	/* Setting character width and height. */
 	win.cw = ceilf(dc.font.width * cwscale);
 	win.ch = ceilf(dc.font.height * chscale);
 
@@ -2960,24 +2854,23 @@ void mousereport(XEvent *e) {
 			return;
 		if (!(win.mode&(MODE_MOUSEMOTION)) && !(win.mode&(MODE_MOUSEMANY)))
 			return;
-		/* MODE_MOUSEMOTION: no reporting if no button is pressed */
+
 		if ((win.mode&(MODE_MOUSEMOTION)) && buttons == 0)
 			return;
-		/* Set btn to lowest-numbered pressed button, or 12 if no
-		 * buttons are pressed. */
+
 		for (btn = 1; btn <= 11 && !(buttons & (1<<(btn-1))); btn++)
 			;
 		code = 32;
 	} else {
 		btn = e->xbutton.button;
-		/* Only buttons 1 through 11 can be encoded */
+
 		if (btn < 1 || btn > 11)
 			return;
 		if (e->type == ButtonRelease) {
-			/* MODE_MOUSEX10: no button release reporting */
+
 			if ((win.mode&(MODE_MOUSEX10)))
 				return;
-			/* Don't send release events for the scroll wheel */
+
 			if (btn == 4 || btn == 5)
 				return;
 		}
@@ -2987,8 +2880,6 @@ void mousereport(XEvent *e) {
 	ox = x;
 	oy = y;
 
-	/* Encode btn into code. If no button is pressed for a motion event in
-	 * MODE_MOUSEMANY, then encode it as a release. */
 	if ((!(win.mode&(MODE_MOUSESGR)) && e->type == ButtonRelease) || btn == 12)
 		code += 3;
 	else if (btn >= 8)
@@ -3000,7 +2891,7 @@ void mousereport(XEvent *e) {
 
 	if (!(win.mode&(MODE_MOUSEX10))) {
 		code += ((state & ShiftMask  ) ?  4 : 0)
-		      + ((state & Mod1Mask   ) ?  8 : 0) /* meta key: alt */
+		      + ((state & Mod1Mask   ) ?  8 : 0)
 		      + ((state & ControlMask) ? 16 : 0);
 	}
 
@@ -3027,13 +2918,12 @@ unsigned int buttonmask(unsigned int button) {
 int mouseaction(XEvent *e, unsigned int release) {
 	MouseShortcut *ms;
 
-	/* ignore Button<N>mask for Button<N> - it's set on release */
 	unsigned int state = e->xbutton.state & ~buttonmask(e->xbutton.button);
 
 	for (ms = mshortcuts; ms < mshortcuts + LEN(mshortcuts); ms++) {
 		if (ms->release == release &&
 		    ms->button == e->xbutton.button &&
-		    (match(ms->mod, state) ||  /* exact or forced */
+		    (match(ms->mod, state) ||
 		     match(ms->mod, state & ~forcemousemod))) {
 			ms->func(&(ms->arg));
 			return 1;
@@ -3060,10 +2950,7 @@ void bpress(XEvent *e) {
 		return;
 
 	if (btn == Button1) {
-		/*
-		 * If the user clicks below predefined timeouts specific
-		 * snapping behaviour is exposed.
-		 */
+
 		clock_gettime(CLOCK_MONOTONIC, &now);
 		if (TIMEDIFF(now, xsel.tclick2) <= tripleclicktimeout) {
 			snap = SNAP_LINE;
@@ -3103,39 +2990,20 @@ void selnotify(XEvent *e) {
 		}
 
 		if (e->type == PropertyNotify && nitems == 0 && rem == 0) {
-			/*
-			 * If there is some PropertyNotify with no data, then
-			 * this is the signal of the selection owner that all
-			 * data has been transferred. We won't need to receive
-			 * PropertyNotify events anymore.
-			 */
+
 			MODBIT(xw.attrs.event_mask, 0, PropertyChangeMask);
 			XChangeWindowAttributes(xw.dpy, xw.win, CWEventMask, &xw.attrs);
 		}
 
 		if (type == incratom) {
-			/*
-			 * Activate the PropertyNotify events so we receive
-			 * when the selection owner does send us the next
-			 * chunk of data.
-			 */
+
 			MODBIT(xw.attrs.event_mask, 1, PropertyChangeMask);
 			XChangeWindowAttributes(xw.dpy, xw.win, CWEventMask, &xw.attrs);
 
-			/*
-			 * Deleting the property is the transfer start signal.
-			 */
 			XDeleteProperty(xw.dpy, xw.win, (int)property);
 			continue;
 		}
 
-		/*
-		 * As seen in getsel:
-		 * Line endings are inconsistent in the terminal and GUI world
-		 * copy and pasting. When receiving some selection data,
-		 * replace all '\n' with '\r'.
-		 * FIXME: Fix the computer world.
-		 */
 		repl = data;
 		last = data + nitems * format / 8;
 		while ((repl = memchr(repl, '\n', last - repl))) {
@@ -3148,14 +3016,10 @@ void selnotify(XEvent *e) {
 		if ((win.mode&(MODE_BRCKTPASTE)) && rem == 0)
 			ttywrite("\033[201~", 6, 0);
 		XFree(data);
-		/* number of 32-bit chunks returned */
+
 		ofs += nitems * format / 32;
 	} while (rem > 0);
 
-	/*
-	 * Deleting the property again tells the selection owner to send the
-	 * next data chunk in the property.
-	 */
 	XDeleteProperty(xw.dpy, xw.win, (int)property);
 }
 
@@ -3229,20 +3093,16 @@ void selrequest(XEvent *e) {
 	if (xsre->property == None)
 		xsre->property = xsre->target;
 
-	/* reject */
 	xev.property = None;
 
 	xa_targets = XInternAtom(xw.dpy, "TARGETS", 0);
 	if (xsre->target == xa_targets) {
-		/* respond with the supported type */
+
 		string = xsel.xtarget;
 		XChangeProperty(xsre->display, xsre->requestor, xsre->property, XA_ATOM, 32, PropModeReplace, (unsigned char *) &string, 1);
 		xev.property = xsre->property;
 	} else if (xsre->target == xsel.xtarget || xsre->target == XA_STRING) {
-		/*
-		 * xith XA_STRING non ascii characters may be incorrect in the
-		 * requestor. It is not our problem, use utf8.
-		 */
+
 		clipboard = XInternAtom(xw.dpy, "CLIPBOARD", 0);
 		if (xsre->selection == XA_PRIMARY) {
 			seltext = xsel.primary;
@@ -3258,7 +3118,6 @@ void selrequest(XEvent *e) {
 		}
 	}
 
-	/* all done, send a notification to the listener */
 	if (!XSendEvent(xsre->display, xsre->requestor, 1, 0, (XEvent *) &xev))
 		fprintf(stderr, "Error sending SelectionNotify event\n");
 }
@@ -3305,7 +3164,6 @@ void xresize(int col, int row) {
 	XftDrawChange(xw.draw, xw.buf);
 	xclear(0, 0, win.w, win.h);
 
-	/* resize to new width */
 	xw.specbuf = xrealloc(xw.specbuf, col * sizeof(GlyphFontSpec));
 }
 
@@ -3335,12 +3193,12 @@ int xloadcolor(int i, const char *name, Color *ncolor) {
 	XRenderColor color = { .alpha = 0xffff };
 
 	if (!name) {
-		if (BETWEEN(i, 16, 255)) { /* 256 color */
-			if (i < 6*6*6+16) { /* same colors as xterm */
+		if (BETWEEN(i, 16, 255)) {
+			if (i < 6*6*6+16) {
 				color.red   = sixd_to_16bit( ((i-16)/36)%6 );
 				color.green = sixd_to_16bit( ((i-16)/6) %6 );
 				color.blue  = sixd_to_16bit( ((i-16)/1) %6 );
-			} else { /* greyscale */
+			} else {
 				color.red = 0x0808 + 0x0a0a * (i - (6*6*6+16));
 				color.green = color.blue = color.red;
 			}
@@ -3500,18 +3358,15 @@ void xinit(int cols, int rows) {
 	XMatchVisualInfo(xw.dpy, xw.scr, xw.depth, TrueColor, &vis);
 	xw.vis = vis.visual;
 
-	/* font */
 	if (!FcInit())
 		die("could not init fontconfig.\n");
 
 	usedfont = (opt_font == NULL)? font : opt_font;
 	xloadfonts(usedfont, 0);
 
-	/* colors */
 	xw.cmap = XCreateColormap(xw.dpy, parent, xw.vis, None);
 	xloadcols();
 
-	/* adjust fixed window geometry */
 	win.w = 2 * borderpx + cols * win.cw;
 	win.h = 2 * borderpx + rows * win.ch;
 	if (xw.gm & XNegative)
@@ -3519,7 +3374,6 @@ void xinit(int cols, int rows) {
 	if (xw.gm & YNegative)
 		xw.t += DisplayHeight(xw.dpy, xw.scr) - win.h - 2;
 
-	/* Events */
 	xw.attrs.background_pixel = dc.col[defaultbg].pixel;
 	xw.attrs.border_pixel = dc.col[defaultbg].pixel;
 	xw.attrs.bit_gravity = NorthWestGravity;
@@ -3537,18 +3391,14 @@ void xinit(int cols, int rows) {
 	XSetForeground(xw.dpy, dc.gc, dc.col[defaultbg].pixel);
 	XFillRectangle(xw.dpy, xw.buf, dc.gc, 0, 0, win.w, win.h);
 
-	/* font spec buffer */
 	xw.specbuf = xmalloc(cols * sizeof(GlyphFontSpec));
 
-	/* Xft rendering context */
 	xw.draw = XftDrawCreate(xw.dpy, xw.buf, xw.vis, xw.cmap);
 
-	/* input methods */
 	if (!ximopen(xw.dpy)) {
 		XRegisterIMInstantiateCallback(xw.dpy, NULL, NULL, NULL, ximinstantiate, NULL);
 	}
 
-	/* white cursor, black outline */
 	cursor = XCreateFontCursor(xw.dpy, mouseshape);
 	XDefineCursor(xw.dpy, xw.win, cursor);
 
@@ -3604,15 +3454,13 @@ int xmakeglyphfontspecs(XftGlyphFontSpec *specs, const Glyph *glyphs, int len, i
 	int i, f, numspecs = 0;
 
 	for (i = 0, xp = winx, yp = winy + font->ascent; i < len; ++i) {
-		/* Fetch rune and mode for current glyph. */
+
 		rune = glyphs[i].u;
 		mode = glyphs[i].mode;
 
-		/* Skip dummy wide-character spacing. */
 		if (mode == ATTR_WDUMMY)
 			continue;
 
-		/* Determine font for glyph if different from previous glyph. */
 		if (prevmode != mode) {
 			prevmode = mode;
 			font = &dc.font;
@@ -3631,7 +3479,6 @@ int xmakeglyphfontspecs(XftGlyphFontSpec *specs, const Glyph *glyphs, int len, i
 			yp = winy + font->ascent;
 		}
 
-		/* Lookup character index with default font. */
 		glyphidx = XftCharIndex(xw.dpy, font->match, rune);
 		if (glyphidx) {
 			specs[numspecs].font = font->match;
@@ -3643,32 +3490,24 @@ int xmakeglyphfontspecs(XftGlyphFontSpec *specs, const Glyph *glyphs, int len, i
 			continue;
 		}
 
-		/* Fallback on font cache, search the font cache for match. */
+		/* fallback on font cache, search the font cache for match. */
 		for (f = 0; f < frclen; f++) {
 			glyphidx = XftCharIndex(xw.dpy, frc[f].font, rune);
-			/* Everything correct. */
+
 			if (glyphidx && frc[f].flags == frcflags)
 				break;
-			/* We got a default font for a not found glyph. */
+
 			if (!glyphidx && frc[f].flags == frcflags
 					&& frc[f].unicodep == rune) {
 				break;
 			}
 		}
 
-		/* Nothing was found. Use fontconfig to find matching font. */
 		if (f >= frclen) {
 			if (!font->set)
 				font->set = FcFontSort(0, font->pattern, 1, 0, &fcres);
 			fcsets[0] = font->set;
 
-			/*
-			 * Nothing was found in the cache. Now use
-			 * some dozen of Fontconfig calls to get the
-			 * font for one single character.
-			 *
-			 * Xft and fontconfig are design failures.
-			 */
 			fcpattern = FcPatternDuplicate(font->pattern);
 			fccharset = FcCharSetCreate();
 
@@ -3681,7 +3520,6 @@ int xmakeglyphfontspecs(XftGlyphFontSpec *specs, const Glyph *glyphs, int len, i
 
 			fontpattern = FcFontSetMatch(0, fcsets, 1, fcpattern, &fcres);
 
-			/* Allocate memory for the new cache entry. */
 			if (frclen >= frccap) {
 				frccap += 16;
 				frc = xrealloc(frc, frccap * sizeof(Fontcache));
@@ -3714,7 +3552,6 @@ int xmakeglyphfontspecs(XftGlyphFontSpec *specs, const Glyph *glyphs, int len, i
 	return numspecs;
 }
 
-
 static int rising(int x, int i, int w) {
 	return (
 		(int)(
@@ -3733,7 +3570,7 @@ void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Glyph base, int len, int
 	XRenderColor colfg, colbg;
 	XRectangle r;
 
-	/* Fallback on color display for attributes not supported by the font */
+	/* fallback on color display for attributes not supported by the font */
 	if (base.mode & ATTR_ITALIC && base.mode & ATTR_BOLD) {
 		if (dc.ibfont.badslant || dc.ibfont.badweight)
 			base.fg = defaultattr;
@@ -3764,7 +3601,6 @@ void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Glyph base, int len, int
 		bg = &dc.col[base.bg];
 	}
 
-	/* Change basic system colors [0-7] to bright system colors [8-15] */
 	if ((base.mode & ATTR_BOLD_FAINT) == ATTR_BOLD && BETWEEN(base.fg, 0, 7))
 		fg = &dc.col[base.fg + 8];
 
@@ -3815,7 +3651,6 @@ void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Glyph base, int len, int
 	if (base.mode & ATTR_INVISIBLE)
 		fg = bg;
 
-	/* Intelligent cleaning up of the borders. */
 	if (x == 0) {
 		xclear(0, (y == 0)? 0 : winy, borderpx, winy + win.ch + ((winy + win.ch >= borderpx + win.th)? win.h : 0));
 	}
@@ -3827,20 +3662,16 @@ void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Glyph base, int len, int
 	if (winy + win.ch >= borderpx + win.th)
 		xclear(winx, winy + win.ch, winx + width, win.h);
 
-	/* Clean up the region we want to draw to. */
 	XftDrawRect(xw.draw, bg, winx, winy, width, win.ch);
 
-	/* Set the clip region because Xft is sometimes dirty. */
 	r.x = 0;
 	r.y = 0;
 	r.height = win.ch;
 	r.width = width;
 	XftDrawSetClipRectangles(xw.draw, winx, winy, &r, 1);
 
-	/* Render the glyphs. */
 	XftDrawGlyphFontSpec(xw.draw, fg, specs, len);
 
-	/* Render underline and strikethrough. */
 	if (base.mode & ATTR_UNDERLINE) {
 		// Underline Color
 		const int widthThreshold  = 28; // +1 width every widthThreshold px of font
@@ -3893,9 +3724,7 @@ void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Glyph base, int len, int
 			int wy = winy + win.ch - dc.font.descent;
 
 			// Make the underline corridor larger
-			/*
-			wy -= wh;
-			*/
+
 			wh *= 2;
 
 			// Set the angle of the slope to 45°
@@ -3999,7 +3828,6 @@ void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Glyph base, int len, int
 		XftDrawRect(xw.draw, fg, winx, winy + 2 * dc.font.ascent * chscale / 3, width, 1);
 	}
 
-	/* Reset clip to none. */
 	XftDrawSetClip(xw.draw, 0);
 }
 
@@ -4014,7 +3842,6 @@ void xdrawglyph(Glyph g, int x, int y) {
 void xdrawcursor(int cx, int cy, Glyph g, int ox, int oy, Glyph og) {
 	Color drawcol;
 
-	/* remove the old cursor */
 	if (selected(ox, oy))
 		og.mode ^= ATTR_REVERSE;
 	xdrawglyph(og, ox, oy);
@@ -4022,9 +3849,6 @@ void xdrawcursor(int cx, int cy, Glyph g, int ox, int oy, Glyph og) {
 	if ((win.mode&(MODE_HIDE)))
 		return;
 
-	/*
-	 * Select the right color for the right mode.
-	 */
 	g.mode &= ATTR_BOLD|ATTR_ITALIC|ATTR_UNDERLINE|ATTR_STRUCK|ATTR_WIDE;
 
 	if ((win.mode&(MODE_REVERSE))) {
@@ -4048,43 +3872,42 @@ void xdrawcursor(int cx, int cy, Glyph g, int ox, int oy, Glyph og) {
 		drawcol = dc.col[g.bg];
 	}
 
-	/* draw the new one */
 	if ((win.mode&(MODE_FOCUSED))) {
 		switch (win.cursor) {
-		case 0: /* Blinking Block */
-		case 1: /* Blinking Block (Default) */
+		case 0:
+		case 1:
 			if ((win.mode&(MODE_BLINK)))
 				break;
 			/* FALLTHROUGH */
-		case 2: /* Steady Block */
+		case 2:
 			xdrawglyph(g, cx, cy);
 			break;
-		case 3: /* Blinking Underline */
+		case 3:
 			if ((win.mode&(MODE_BLINK)))
 				break;
 			/* FALLTHROUGH */
-		case 4: /* Steady Underline */
+		case 4:
 			XftDrawRect(xw.draw, &drawcol,
 					borderpx + cx * win.cw,
 					borderpx + (cy + 1) * win.ch - \
 						cursorthickness,
 					win.cw, cursorthickness);
 			break;
-		case 5: /* Blinking bar */
+		case 5:
 			if ((win.mode&(MODE_BLINK)))
 				break;
 			/* FALLTHROUGH */
-		case 6: /* Steady bar */
+		case 6:
 			XftDrawRect(xw.draw, &drawcol,
 					borderpx + cx * win.cw,
 					borderpx + cy * win.ch,
 					cursorthickness, win.ch);
 			break;
-		case 7: /* Blinking Snowman */
+		case 7:
 			if ((win.mode&(MODE_BLINK)))
 				break;
 			/* FALLTHROUGH */
-		case 8: /* Steady Snowman */
+		case 8:
 			g.u = 0x2603;;
 			xdrawglyph(g, cx, cy);
 			break;
@@ -4176,7 +3999,6 @@ kmap(KeySym k, unsigned int state) {
 	Key *kp;
 	int i;
 
-	/* Check for mapped keys out of X11 function keys. */
 	for (i = 0; i < LEN(mappedkeys); i++) {
 		if (mappedkeys[i] == k)
 			break;
@@ -4226,7 +4048,7 @@ void kpress(XEvent *ev) {
 	} else {
 		len = XLookupString(e, buf, sizeof buf, &ksym, NULL);
 	}
-	/* 1. shortcuts */
+
 	for (bp = shortcuts; bp < shortcuts + LEN(shortcuts); bp++) {
 		if (ksym == bp->keysym && match(bp->mod, e->state)) {
 			bp->func(&(bp->arg));
@@ -4234,13 +4056,11 @@ void kpress(XEvent *ev) {
 		}
 	}
 
-	/* 2. custom keys from config.h */
 	if ((customkey = kmap(ksym, e->state))) {
 		ttywrite(customkey, strlen(customkey), 1);
 		return;
 	}
 
-	/* 3. composed string from input method */
 	if (len == 0)
 		return;
 	if (len == 1 && e->state & Mod1Mask) {
@@ -4266,14 +4086,9 @@ void run(void) {
 	struct timespec seltv, *tv, now, lastblink;
 	double timeout;
 
-	/* Waiting for window mapping */
 	do {
 		XNextEvent(xw.dpy, &ev);
-		/*
-		 * This XFilterEvent call is required because of XOpenIM. It
-		 * does filter out the key event and some client message for
-		 * the input method too.
-		 */
+
 		if (XFilterEvent(&ev, None))
 			continue;
 		if (ev.type == ConfigureNotify) {
@@ -4376,9 +4191,7 @@ void run(void) {
 
 		if (FD_ISSET(ttyfd, &wfd)) {
 			ssize_t r;
-			/*
-			 * Migrate the world to Plan 9.
-			 */
+
 			if ((r = write(cmdfd, &tbuf.buf[0], MIN(tbuf.len, 256))) < 0) {
 				die("write error on tty: %s\n", strerror(errno));
 			}
@@ -4482,7 +4295,7 @@ int main(int argc, char *argv[]) {
 	}
 
 run:
-	if (i < argc) /* eat all remaining arguments */
+	if (i < argc)
 		opt_cmd = &argv[i];
 
 	if (!opt_title)
