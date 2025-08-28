@@ -3166,7 +3166,6 @@ void xinit(int cols, int rows) {
 	XColor fg, bg;
 	XVisualInfo vis;
 
-	// Xresources
 	XrmDatabase db;
 	Resource *p;
 	XrmValue ret;
@@ -3533,20 +3532,16 @@ void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Pixel base, int len, int
 	XftDrawGlyphFontSpec(xw.draw, fg, specs, len);
 
 	if (base.mode & UNDERLINE) {
-		// Underline XftColor
-		const int widthThreshold  = 28; // +1 width every widthThreshold px of font
-		int wlw = (win.ch / widthThreshold) + 1; // Wave Line Width
+		const int widthThreshold  = 28;
+		int wlw = (win.ch / widthThreshold) + 1;
 		int linecolor;
 		if ((base.ucolor[0] >= 0) &&
 			!(base.mode & BLINK && win.mode & MODE_BLINK) &&
 			!(base.mode & INVISIBLE)
 		) {
-			// Special color for underline
-			// Index
 			if (base.ucolor[1] < 0) {
 				linecolor = dc.col[base.ucolor[0]].pixel;
 			}
-			// RGB
 			else {
 				XColor lcolor;
 				lcolor.red = base.ucolor[0] * 257;
@@ -3557,7 +3552,6 @@ void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Pixel base, int len, int
 				linecolor = lcolor.pixel;
 			}
 		} else {
-			// Foreground color for underline
 			linecolor = fg->pixel;
 		}
 
@@ -3571,49 +3565,39 @@ void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Pixel base, int len, int
 		int n = GCForeground | GCLineWidth | GCLineStyle | GCCapStyle;
 		GC ugc = XCreateGC(xw.dpy, XftDrawDrawable(xw.draw), n, &ugcv);
 
-		// Underline Style
 		if (base.ustyle != 3) {
-			//XftDrawRect(xw.draw, fg, winx, winy + dc.font[NORMAL].ascent + 1, width, 1);
 			XFillRectangle(xw.dpy, XftDrawDrawable(xw.draw), ugc, winx,
 				winy + dc.font[NORMAL].ascent + 1, width, wlw);
 		} else if (base.ustyle == 3) {
-			int ww = win.cw;//width;
-			int wh = dc.font[NORMAL].descent - wlw/2 - 1;//r.height/7;
+			int ww = win.cw;
+			int wh = dc.font[NORMAL].descent - wlw/2 - 1;
 			int wx = winx;
 			int wy = winy + win.ch - dc.font[NORMAL].descent;
 
-			// Make the underline corridor larger
 
 			wh *= 2;
 
-			// Set the angle of the slope to 45°
 			ww = wh;
 
-			// Position of wave is independent of word, it's absolute
 			wx = (wx / (ww/2)) * (ww/2);
 
 			int marginStart = winx - wx;
 
-			// Calculate number of points with floating precision
-			float n = width;					// Width of word in pixels
-			n = (n / ww) * 2;					// Number of slopes (/ or \)
-			n += 2;								// Add two last points
-			int npoints = n;					// Convert to int
+			float n = width;
+			n = (n / ww) * 2;
+			n += 2;
+			int npoints = n;
 
-			// Total length of underline
 			float waveLength = 0;
 
 			if (npoints >= 3) {
-				// We add an aditional slot in case we use a bonus point
 				XPoint *points = xmalloc(sizeof(XPoint) * (npoints + 1));
 
-				// First point (Starts with the word bounds)
 				points[0] = (XPoint) {
 					.x = wx + marginStart,
 					.y = (rising(wx, 0, ww)) ? (wy - marginStart + ww/2.f) : (wy + marginStart)
 				};
 
-				// Second point (Goes back to the absolute point coordinates)
 				points[1] = (XPoint) {
 					.x = (ww/2.f) - marginStart,
 					.y = (rising(wx, 1, ww))
@@ -3622,7 +3606,6 @@ void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Pixel base, int len, int
 				};
 				waveLength += (ww/2.f) - marginStart;
 
-				// The rest of the points
 				for (int i = 2; i < npoints-1; i++) {
 					points[i] = (XPoint) {
 						.x = ww/2,
@@ -3631,15 +3614,13 @@ void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Pixel base, int len, int
 					waveLength += ww/2;
 				}
 
-				// Last point
 				points[npoints-1] = (XPoint) {
 					.x = ww/2,
 					.y = (rising(wx, npoints-1, ww)) ? wh/2 : -wh/2
 				};
 				waveLength += ww/2;
 
-				// End
-				if (waveLength < width) { // Add a bonus point?
+				if (waveLength < width) {
 					int marginEnd = width - waveLength;
 					points[npoints] = (XPoint) {
 						.x = marginEnd,
@@ -3649,7 +3630,7 @@ void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Pixel base, int len, int
 					};
 
 					npoints++;
-				} else if (waveLength > width) { // Is last point too far?
+				} else if (waveLength > width) {
 					int marginEnd = waveLength - width;
 					points[npoints-1].x -= marginEnd;
 					if (rising(wx, npoints-1, ww))
@@ -3658,17 +3639,14 @@ void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Pixel base, int len, int
 						points[npoints-1].y += (marginEnd);
 				}
 
-				// Draw the lines
 				XDrawLines(xw.dpy, XftDrawDrawable(xw.draw), ugc, points, npoints, CoordModePrevious);
 
-				// Draw a second underline with an offset of 1 pixel
 				if ( ((win.ch / (widthThreshold/2)) % 2)) {
 					points[0].x++;
 
 					XDrawLines(xw.dpy, XftDrawDrawable(xw.draw), ugc, points, npoints, CoordModePrevious);
 				}
 
-				// Free resources
 				free(points);
 			}
 		}
