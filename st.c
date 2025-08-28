@@ -3145,8 +3145,7 @@ int ximopen(Display *dpy) {
 		return 0;
 
 	if (XSetIMValues(xw.ime.xim, XNDestroyCallback, &imdestroy, NULL))
-		fprintf(stderr, "XSetIMValues: "
-		                "Could not set XNDestroyCallback.\n");
+		fprintf(stderr, "XSetIMValues: Could not set XNDestroyCallback.\n");
 
 	xw.ime.spotlist = XVaCreateNestedList(0, XNSpotLocation, &xw.ime.spot, NULL);
 
@@ -3475,8 +3474,7 @@ void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Pixel base, int len, int
 			colfg.green = ~fg->color.green;
 			colfg.blue = ~fg->color.blue;
 			colfg.alpha = fg->color.alpha;
-			XftColorAllocValue(xw.dpy, xw.vis, xw.cmap, &colfg,
-					&revfg);
+			XftColorAllocValue(xw.dpy, xw.vis, xw.cmap, &colfg, &revfg);
 			fg = &revfg;
 		}
 
@@ -3487,8 +3485,7 @@ void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Pixel base, int len, int
 			colbg.green = ~bg->color.green;
 			colbg.blue = ~bg->color.blue;
 			colbg.alpha = bg->color.alpha;
-			XftColorAllocValue(xw.dpy, xw.vis, xw.cmap, &colbg,
-					&revbg);
+			XftColorAllocValue(xw.dpy, xw.vis, xw.cmap, &colbg, &revbg);
 			bg = &revbg;
 		}
 	}
@@ -3571,9 +3568,8 @@ void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Pixel base, int len, int
 			.cap_style = CapNotLast
 		};
 
-		GC ugc = XCreateGC(xw.dpy, XftDrawDrawable(xw.draw),
-			GCForeground | GCLineWidth | GCLineStyle | GCCapStyle,
-			&ugcv);
+		int n = GCForeground | GCLineWidth | GCLineStyle | GCCapStyle;
+		GC ugc = XCreateGC(xw.dpy, XftDrawDrawable(xw.draw), n, &ugcv);
 
 		// Underline Style
 		if (base.ustyle != 3) {
@@ -3614,9 +3610,7 @@ void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Pixel base, int len, int
 				// First point (Starts with the word bounds)
 				points[0] = (XPoint) {
 					.x = wx + marginStart,
-					.y = (rising(wx, 0, ww))
-						? (wy - marginStart + ww/2.f)
-						: (wy + marginStart)
+					.y = (rising(wx, 0, ww)) ? (wy - marginStart + ww/2.f) : (wy + marginStart)
 				};
 
 				// Second point (Goes back to the absolute point coordinates)
@@ -3632,9 +3626,7 @@ void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Pixel base, int len, int
 				for (int i = 2; i < npoints-1; i++) {
 					points[i] = (XPoint) {
 						.x = ww/2,
-						.y = (rising(wx, i, ww))
-							? wh/2
-							: -wh/2
+						.y = (rising(wx, i, ww)) ? wh/2 : -wh/2
 					};
 					waveLength += ww/2;
 				}
@@ -3642,9 +3634,7 @@ void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Pixel base, int len, int
 				// Last point
 				points[npoints-1] = (XPoint) {
 					.x = ww/2,
-					.y = (rising(wx, npoints-1, ww))
-						? wh/2
-						: -wh/2
+					.y = (rising(wx, npoints-1, ww)) ? wh/2 : -wh/2
 				};
 				waveLength += ww/2;
 
@@ -3675,8 +3665,7 @@ void xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Pixel base, int len, int
 				if ( ((win.ch / (widthThreshold/2)) % 2)) {
 					points[0].x++;
 
-					XDrawLines(xw.dpy, XftDrawDrawable(xw.draw), ugc, points,
-							npoints, CoordModePrevious);
+					XDrawLines(xw.dpy, XftDrawDrawable(xw.draw), ugc, points, npoints, CoordModePrevious);
 				}
 
 				// Free resources
@@ -3802,8 +3791,7 @@ void xsettitle(char *p) {
 	if (p[0] == '\0')
 		p = opt_title;
 
-	if (Xutf8TextListToTextProperty(xw.dpy, &p, 1, XUTF8StringStyle,
-	                                &prop) != Success)
+	if (Xutf8TextListToTextProperty(xw.dpy, &p, 1, XUTF8StringStyle, &prop) != Success)
 		return;
 	XSetWMName(xw.dpy, xw.win, &prop);
 	XSetTextProperty(xw.dpy, xw.win, &prop, xw.netwmname);
