@@ -526,8 +526,7 @@ void selsnap(int *x, int *y, int direction) {
 
 			gp = &term.line[newy][newx];
 			delim = ISDELIM(gp->u);
-			if (!(gp->mode & WDUMMY) && (delim != prevdelim
-					|| (delim && gp->u != prevgp->u)))
+			if (!(gp->mode & WDUMMY) && (delim != prevdelim || (delim && gp->u != prevgp->u)))
 				break;
 
 			*x = newx;
@@ -541,15 +540,13 @@ void selsnap(int *x, int *y, int direction) {
 		*x = (direction < 0) ? 0 : term.col - 1;
 		if (direction < 0) {
 			for (; *y > 0; *y += direction) {
-				if (!(term.line[*y-1][term.col-1].mode
-						& WRAP)) {
+				if (!(term.line[*y-1][term.col-1].mode & WRAP)) {
 					break;
 				}
 			}
 		} else if (direction > 0) {
 			for (; *y < term.row-1; *y += direction) {
-				if (!(term.line[*y][term.col-1].mode
-						& WRAP)) {
+				if (!(term.line[*y][term.col-1].mode & WRAP)) {
 					break;
 				}
 			}
@@ -634,13 +631,11 @@ void selextend(int col, int row, int type, int done) {
 }
 
 int selected(int x, int y) {
-	if (sel.mode == SEL_EMPTY || sel.ob.x == -1 ||
-			sel.alt != (term.mode&(MODE_ALTSCREEN)))
+	if (sel.mode == SEL_EMPTY || sel.ob.x == -1 || sel.alt != (term.mode&(MODE_ALTSCREEN)))
 		return 0;
 
 	if (sel.type == SEL_RECTANGULAR)
-		return BETWEEN(y, sel.nb.y, sel.ne.y)
-		    && BETWEEN(x, sel.nb.x, sel.ne.x);
+		return BETWEEN(y, sel.nb.y, sel.ne.y) && BETWEEN(x, sel.nb.x, sel.ne.x);
 
 	return BETWEEN(y, sel.nb.y, sel.ne.y)
 	    && (y != sel.nb.y || x >= sel.nb.x)
@@ -3365,8 +3360,7 @@ int xmakeglyphfontspecs(XftGlyphFontSpec *specs, const Pixel *glyphs, int len, i
 			if (glyphidx && frc[f].flags == frcflags)
 				break;
 
-			if (!glyphidx && frc[f].flags == frcflags
-					&& frc[f].unicodep == rune) {
+			if (!glyphidx && frc[f].flags == frcflags && frc[f].unicodep == rune) {
 				break;
 			}
 		}
