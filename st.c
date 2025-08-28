@@ -2371,6 +2371,7 @@ void tresize(int col, int row) {
 		term.line[i] = xmalloc(col * sizeof(Pixel));
 		term.alt[i] = xmalloc(col * sizeof(Pixel));
 	}
+
 	if (col > term.col) {
 		bp = term.tabs + term.col;
 
@@ -2385,7 +2386,6 @@ void tresize(int col, int row) {
 	term.row = row;
 
 	tsetscroll(0, row-1);
-
 	tmoveto(term.c.x, term.c.y);
 
 	c = term.c;
