@@ -985,8 +985,6 @@ void treset(void) {
 	}, .x = 0, .y = 0, .state = CURSOR_DEFAULT};
 
 	memset(term.tabs, 0, term.col * sizeof(*term.tabs));
-	for (i = tabspaces; i < term.col; i += tabspaces)
-		term.tabs[i] = 1;
 	term.top = 0;
 	term.bot = term.row - 1;
 	term.mode = MODE_WRAP|MODE_UTF8;
@@ -1548,18 +1546,20 @@ void tdumpsel(void) {
 }
 
 void tputtab(int n) {
-	unsigned int x = term.c.x;
+	unsigned int i, x = term.c.x;
 
-	if (n > 0) {
-		while (x < term.col && n--)
-			for (++x; x < term.col && !term.tabs[x]; ++x)
-				 ;
-	} else if (n < 0) {
-		while (x > 0 && n++)
-			for (--x; x > 0 && !term.tabs[x]; --x)
-				 ;
+	for (i = MAX(x, tabspaces); i < term.col; i++) {
+		if (term.tabs[i]) {
+			term.c.x = i;
+			return;
+		}
 	}
-	term.c.x = LIMIT(x, 0, term.col-1);
+
+	if (x + tabspaces < term.col-1) {
+		term.c.x = x+tabspaces;
+	} else {
+		term.c.x = term.col-1;
+	}
 }
 
 int xsetcursor(int cursor) {
@@ -2375,10 +2375,6 @@ void tresize(int col, int row) {
 		bp = term.tabs + term.col;
 
 		memset(bp, 0, sizeof(*term.tabs) * (col - term.col));
-		while (--bp > term.tabs && !*bp)
-			 ;
-		for (bp += tabspaces; bp < term.tabs + col; bp += tabspaces)
-			*bp = 1;
 	}
 
 	term.col = col;
